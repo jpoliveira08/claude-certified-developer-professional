@@ -43,6 +43,8 @@ Because the API is stateless, each call reprocesses the whole prompt. **Prompt c
 
 **TTFT** (time to first token: when the user first sees something) vs **total latency** (until the last token). **Streaming fixes perceived latency (TTFT), not total time.** What *does* cut total time: shorter outputs (output tokens are the slow part), a smaller/faster model, lower **effort**, fewer sequential round trips (**parallel tool execution**), cache hits, trimmed context. First measure which number violates the target, then pick the fix.
 
+**Streaming tool calls.** Basic text streaming is in Foundations §7; this section covers the tool-call case. When the model is writing a tool call, its arguments can stream as they're generated, so the UI or the runner can show progress or start work before the call is complete. Streaming does not make the tool itself faster: the tool still runs after the arguments are complete, and total time is unchanged. Use it to remove a frozen spinner, not to cut total latency.
+
 📖 https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency · https://platform.claude.com/docs/en/build-with-claude/streaming · https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use · https://platform.claude.com/docs/en/build-with-claude/effort
 
 ## Exam traps

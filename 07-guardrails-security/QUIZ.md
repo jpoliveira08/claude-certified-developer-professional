@@ -99,3 +99,13 @@ A. Disable it. B. Measure false positives/negatives on labeled examples, tune it
 
 **B.** Balanced tuning; too many false positives gets a guardrail bypassed or removed.
 </details>
+
+## Lab 06 · Permission modes
+
+**Q4.** Your team runs Claude Code in `acceptEdits` mode. A CI job also runs in that mode and includes the command `rm -rf build`. What should happen?
+A. Allowed, because `acceptEdits` approves file changes. B. Denied, because a hard deny on `rm -rf` applies in every mode, not just the ones that ask. C. Asked, because it's a Bash command. D. Allowed once the mode is set to `bypassPermissions`.
+
+<details><summary>Answer</summary>
+
+**B.** Hard denies are checked before the mode. Changing the mode does not remove a block on a destructive command, and a mode should never be the only control on it.
+</details>

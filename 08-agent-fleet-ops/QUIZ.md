@@ -79,3 +79,13 @@ A. Email guidelines. B. Managed settings with an MCP allowlist (centrally enforc
 
 **B.** Enforced, central policy rather than per-developer choice.
 </details>
+
+## Lab 04 · A feedback loop is only as good as its check
+
+**Q8.** An unattended agent fixes a bug and runs the visible test suite, which passes. Its edit special-cased the test input, so the real bug remains. What is the design fix that matters most?
+A. Let the agent keep retrying until the visible suite passes. B. Make a hidden check, owned by the team or CI, decide "done", with a retry limit that escalates to a human. C. Remove all tests so the agent cannot game them. D. Raise the model's effort so it doesn't special-case tests.
+
+<details><summary>Answer</summary>
+
+**B.** The visible check gives feedback to the agent, but it can be gamed, so a hidden check must give the verdict. A retry limit with escalation handles the cases the agent cannot fix. Removing tests (C) removes the feedback loop itself.
+</details>

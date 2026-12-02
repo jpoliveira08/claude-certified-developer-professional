@@ -9,6 +9,7 @@
 | 3 | [Audit your agents for the lethal trifecta](labs/03-trifecta-audit.ts) | ~15 min | nothing (offline) | topic 2 below |
 | 4 | [A policy that runs before every tool call](labs/04-tool-policy.ts) | ~25 min | nothing (offline) | topic 3 below |
 | 5 | [One classifier, two thresholds (FP vs FN)](labs/05-fp-fn-tuning.ts) | ~20 min | nothing (offline) | topic 3 below |
+| 6 | [Permission modes: what runs without asking](labs/06-permission-modes.ts) | ~20 min | nothing (offline) | topic 4 below |
 
 Each topic is explained here; 📖 links are optional. Unknown word? [../glossary.md](../glossary.md).
 
@@ -52,6 +53,7 @@ An agent with (1) access to **private data**, (2) exposure to **untrusted input*
 - Each agent gets its **own identity** (not a shared human account). Use **workload identity federation** / short-lived credentials instead of long-lived static API keys in env vars or repos.
 - Secrets live in a vault/secret manager, injected at the tool boundary, never placed in the prompt/context.
 - **Least privilege**: a tool gets only the scopes the task needs.
+- **Permission modes (Claude Code)**: the mode sets how much the agent can do without asking. `default` asks before risky actions, `acceptEdits` auto-approves file edits, `plan` reads and plans without making changes, and `bypassPermissions` skips prompts entirely (use only inside an isolated sandbox). Deny rules beat allow rules, and a hook can block a call deterministically whatever the mode is. The exam tests the choice of the narrowest mode that lets the task finish, with the hard limit enforced outside the model.
 - **Audit logging** of security-relevant actions: which agent, what tool, what arguments, result, approval.
 
 📖 https://platform.claude.com/docs/en/managed-agents/vaults · https://cloud.google.com/iam/docs/workload-identity-federation

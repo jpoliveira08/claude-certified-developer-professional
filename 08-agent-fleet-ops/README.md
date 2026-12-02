@@ -34,6 +34,7 @@
 | 1 | [Split a migration so parallel agents don't collide](labs/01-task-split.ts) | ~20 min | nothing (offline) | topic 1 below |
 | 2 | [When may the AI reviewer block merges?](labs/02-shadow-review.ts) | ~20 min | nothing (offline) | topic 2 below |
 | 3 | [An agent that runs at 3 a.m.: limits and escalation](labs/03-unattended-limits.ts) | ~25 min | nothing (offline) | topic 3 below |
+| 4 | [A feedback loop is only as good as its check](labs/04-feedback-loop.ts) | ~20 min | nothing (offline) | section 5 below |
 
 Running **many coding agents** (Claude Code / Agent SDK) on engineering work, with humans supervising. Each topic is explained here; 📖 links are optional. Unknown word? [../glossary.md](../glossary.md).
 
@@ -123,7 +124,25 @@ Running **many coding agents** (Claude Code / Agent SDK) on engineering work, wi
 - Guidelines, emails and "the model will refuse" are not enforcement. Managed settings are.
 - A Skill or MCP server shared across the org is code that runs with each user's permissions, so review it before sharing.
 
+**Enterprise rollout checklist** (the five settings the course groups together; each points to content above)
+- **Structure and identity**: how orgs, teams and users map to accounts and SSO/SCIM provisioning. Each agent gets its own identity (module 07 §4).
+- **Access**: which models, tools and MCP servers each group may use. Managed settings and the MCP allowlist enforce this.
+- **Governance**: who approves shared Skills, plugins and MCP servers, and the review bar before sharing.
+- **Spend**: per-team or per-tenant budgets and limits (module 06 §3).
+- **Visibility**: telemetry and cost dashboards that show who used what (module 03 §1–2).
+
 📖 [set up for your org](https://code.claude.com/docs/en/admin-setup) · [managed settings](https://code.claude.com/docs/en/managed-settings) · [managed MCP](https://code.claude.com/docs/en/managed-mcp) · [monitoring](https://code.claude.com/docs/en/monitoring-usage) · [analytics](https://code.claude.com/docs/en/analytics) · [costs](https://code.claude.com/docs/en/costs) · [plugin security and trust](https://code.claude.com/docs/en/plugins/security) · [managed settings API](https://platform.claude.com/docs/en/api/beta/organization/claude_code/managed_settings/configuration)
+
+## 5. Steering long sessions, feedback loops, and preparing the team
+
+**In plain words**
+- **Steering a long session**: check in at the points that matter (plan approval, a sub-result, a risky step) instead of watching every step. Interrupt when the agent drifts, and restart from a checkpoint rather than arguing with a session that has gone off track.
+- **Give the agent a feedback loop**: the agent should be able to check its own work with a command it can run (tests, type-check, a build, a script). A loop that checks itself converges; one that only the human can judge does not scale.
+- **Team preparation**: agents work as members of the team, so the team needs shared conventions (Skills, CLAUDE.md, review rules) and an agreed owner for each agent's output. This is not an explicit exam objective, so this section is short on purpose.
+
+**Common confusion**
+- A long session is not a better session. Context fills up and the agent drifts; a fresh session with a good summary often beats a continued one.
+- A feedback loop only helps if the check is trustworthy. A test suite that passes on bad code gives false confidence.
 
 ## Exam traps
 
