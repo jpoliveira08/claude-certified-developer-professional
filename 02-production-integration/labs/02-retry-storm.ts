@@ -111,14 +111,14 @@ const noJitter: DelayFn = (attempt) => {
   // TODO 1: return ceiling(attempt). Every client on the same attempt waits exactly the same time (plain exponential backoff).
   //   WHY: this is the baseline. It shows the "herd": clients that failed together all come back together.
   //   Example: attempt 0 -> 2 ticks, attempt 1 -> 4, attempt 2 -> 8, ... (the cap is 64).
-  return 1;
+  return ceiling(attempt);
 };
 
 const fullJitter: DelayFn = (attempt, rand) => {
   // TODO 2: return a random wait between 0 and ceiling(attempt). rand() gives a number in [0, 1).
   //   WHY: random waits scatter the clients over time so they stop colliding.
   //   Formula in plain words: random fraction x ceiling.   Example: attempt 2 -> ceiling 8 -> any wait from 0 to 8 ticks.
-  return 1;
+  return rand() * ceiling(attempt);
 };
 
 const a = simulate(noJitter);
@@ -134,8 +134,13 @@ finish();
 // ═══ REFLECTION (fill in as bullets; a model answer is in labs/ANSWERS.md) ═══
 // 1. In noJitter, why do the retries arrive in big waves? (Look at which ticks carry the load: 0, 2, 6, 14, 30, ...)
 //    Good answer contains: all rejected clients share the same attempt number, so they get the same wait and return on the same tick.
+// Because all clients had the same time interval, so in each tick a wave of requests would be arriving
+
 // 2. Jitter reduced wasted requests, but the gateway still serves only 20 per tick. What would REALLY protect it?
 //    Good answer contains: queue + backpressure (producers slow down), per-client limits, honoring retry-after; more capacity.
 //    Experiment: temporarily set CAPACITY to 60, run, then set it back to 20 (the first check expects 1040 and will FAIL at 60; that is fine).
+// Jitter spreads the load but doesn't add capacity. Real protection: **queu + backpressure**
+
 // 3. Anthropic's API can send a `retry-after` header on 429. Where would it fit in this design?
 //    Good answer contains: it replaces the computed delay when present, because the server knows when it can accept again.
+// A: It would replace the computed delay, so we should rely on the server response about how long to wait but it's still worth adding jitter on top

@@ -88,6 +88,11 @@ function route(req: Request, up: Platform[]): { platform: Platform | null; dropp
   //   req.optional.filter((f) => !SUPPORT[platform].has(f)) and return it.
   //   Example: extract on ['bedrock', 'vertex'] -> bedrock lacks structured_outputs, vertex has it -> { vertex, dropped: ['batch'] }.
   //   If the loop ends with no match, the existing `return { platform: null, dropped: [] }` below is the right answer.
+  for (const p of up) {
+    if (req.needs.every((f) => SUPPORT[p].has(f))) {
+      return { platform: p, dropped: req.optional.filter((f) => !SUPPORT[p].has(f)) };
+    }
+  }
   return { platform: null, dropped: [] };
 }
 
@@ -111,8 +116,16 @@ finish();
 // 1. For agentX with only bedrock/vertex up, what would you serve the user? (cached answer? queue it? "try later"?)
 //    Good answer contains: one concrete degraded option (queue and retry later, cached/limited answer, or a clear "try later")
 //    and the reason: running on a platform without beta_feature_x would silently misbehave.
+// A: We could queue the work with an expiry, drain it when the primary recovers,
+// and push the result to the user thorugh a channel they will see
+
 // 2. Where should this matrix live so it doesn't go stale?
 //    Good answer contains: config rather than code scattered around, plus a check that catches change (a smoke test per
 //    platform per feature, or a review against the platform docs).
+// A: we can keep it as a separate data file like a JSON versioned, with verification date
+// and source per entry
+
 // 3. Why is "just fail over to whatever is up" the wrong default?
 //    Good answer contains: silent quality loss (features missing, wrong behavior) is worse and harder to notice than a clear outage.
+// Because the tool that might be up could not offer what the agent needs
+// leading to a silent quality loss instead of a loud outage

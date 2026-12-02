@@ -71,15 +71,21 @@ function clearOldToolResults(h: Message[], keepLast: number): Message[] {
   //   3. Everything else is copied unchanged.
   //   Tip: count tool results first (`const n = ...`), then walk again with a counter `seen`; a result is old when seen < n - keepLast.
   //   Example with n = 12 and keepLast = 2: results #1..#10 are old (cleared), #11 and #12 are kept.
-  for (const message of h) {
-    for (const block of message.blocks) {
-      if (block.kind === 'tool_result') {
+  const n = h.flatMap((m) => m.blocks).filter((b) => b.kind === 'tool_result').length; // how many results exist
+  let seen = 0; // how many results we have walked past to far
 
+  return h.map((m) => ({
+    ...m,
+    blocks: m.blocks.map((b) => {
+      if (b.kind !== 'tool_result') {
+        return b
       }
-    }
-  }
+      const old = seen < n - keepLast; // everything except the last keepLast is old
+      seen++;
 
-  return h;
+      return old ? {...b, tokens: 20, content: '[cleared]'} : b;
+    })
+  }));
 }
 
 // Is this history still valid for the API? Every tool_use needs a tool_result with the same id.
@@ -113,9 +119,16 @@ finish();
 // 1. Why does the naive delete break?
 //    (Good answer: names the exact thing that gets cut. Hint: the first half of the 25 messages ends right after an
 //     assistant message that holds a tool_use. Which message holds its tool_result, and is it still there?)
+// A: It could slice between an assistant message holding a tool_use and the user message holding its tool_result
+
 // 2. Prompt caching ("reuse the already-processed beginning of the prompt at a lower price") matches the START of the
 //    prompt. What happens to your cache when you rewrite old messages?
 //    (Good answer: says whether the cache still matches, and who pays. Hint: folder 06. Real context editing and
 //     compaction are designed so this happens rarely, not on every turn.)
+// A: Prompt caching matches the start of the prompt, so changing old messages,
+// changes the start, cache is not valid and the user pays the full price
+
 // 3. Which facts did clearing throw away? Where would you store the important ones?
 //    (Good answer: says the detail is gone for good, and names the place to save facts BEFORE clearing. Hint: memory tool.)
+// A: details of old search results, we can save in a memory tool (or
+// our own store)

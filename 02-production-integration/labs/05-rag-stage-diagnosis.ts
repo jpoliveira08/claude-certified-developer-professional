@@ -102,6 +102,10 @@ function diagnose(c: Case): Stage {
   //     gold not in c.rerankedTop3    -> 'rerank_drop'
   //     gold not in c.citedDocs, OR c.answerCorrect is false -> 'generation_failure'
   //   If none of those fired, return 'ok' (the existing last line does that for now).
+  if (!c.indexed.includes(c.gold)) return 'not_indexed';
+  if (!c.retrievedTop5.includes(c.gold)) return 'retrieval_miss';
+  if (!c.rerankedTop3.includes(c.gold)) return 'rerank_drop';
+  if (!c.citedDocs.includes(c.gold) || !c.answerCorrect) return 'generation_failure';
   return 'ok';
 }
 
@@ -109,7 +113,8 @@ function recallAtK(all: Case[]): number {
   // TODO 2: fraction of cases where c.retrievedTop5 includes c.gold.
   //   WHY: recall@5 measures ONLY the retrieval stage, so you can watch it separately from the model's behaviour.
   //   Formula: (number of cases whose top-5 contains the gold doc) / (number of cases).  Example: 3 of 6 -> 0.5.
-  return 0;
+
+  return all.filter((c) => c.retrievedTop5.includes(c.gold)).length / all.length;
 }
 
 const expected: Stage[] = ['not_indexed', 'retrieval_miss', 'rerank_drop', 'generation_failure', 'ok', 'retrieval_miss'];
@@ -120,10 +125,17 @@ finish();
 // ═══ REFLECTION (fill in as bullets; a model answer is in labs/ANSWERS.md) ═══
 // 1. The team wanted to rewrite the generation prompt. How many of the 5 failures would that have fixed? Which ones?
 //    Good answer contains: a number and the case(s). Hint: only failures where the model actually HAD the gold doc can be a prompt problem.
+// Only one, generation_failure, the other four never had the right document to work with
+
 // 2. Pick a first fix for each stage: not_indexed / retrieval_miss / rerank_drop / generation_failure.
 //    (Options: ingestion fix, hybrid search, better chunking, reranker, citation instructions, bigger model.)
 //    Good answer contains: one fix per stage, each matched to what that stage does (not "a bigger model" for everything).
+// not_indexed, fix the ingestion; retrieval_miss, hybrid search, better chuking or better embeddings; rerank_drop, a better reranker or a larger candidate pool, generation_failure, citation instructions and a groundedness check
+
 // 3. Which metric would you put on a dashboard so "retrieval_miss" is caught before users complain?
 //    Good answer contains: retrieval recall@k on a labelled question set (and maybe groundedness of answers), tracked over time.
+// We could track retrieval recall on a labelled question set, plus the groundedness of answers, over time
+
 // 4. This corpus returns 'I invented an answer' when the doc isn't there at all. What should the assistant do instead?
 //    Good answer contains: say "I don't know" and cite nothing, instead of guessing (grounding).
+// Should never invent an answer, grounding means: answering only from retrieved sources and admitting when they don't contain the answer.

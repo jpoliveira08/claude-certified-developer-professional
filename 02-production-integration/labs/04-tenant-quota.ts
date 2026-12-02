@@ -83,7 +83,13 @@ class Limiter {
     //   Step 2: refill. elapsed seconds x refillPerSec tokens come back, but never above capacity.
     //           Example: 0 tokens left, 1 s later, refill 5/s, capacity 10 -> 5 tokens. After 60 s idle -> min(10, 300) = 10.
     //   Step 3: if tokens >= cost, subtract cost and return true; otherwise return false.
-    return true;
+      let b = this.buckets.get(tenant);
+      if (!b) { b = { tokens: this.capacity, last: nowMs }; this.buckets.set(tenant, b); }
+      const elapsedSec = (nowMs - b.last) / 1000;
+      b.tokens = Math.min(this.capacity, b.tokens + elapsedSec * this.refillPerSec);
+      b.last = nowMs;
+      if (b.tokens >= cost) { b.tokens -= cost; return true; }
+      return false;
   }
 }
 
@@ -113,9 +119,19 @@ finish();
 // ═══ REFLECTION (fill in as bullets; a model answer is in labs/ANSWERS.md) ═══
 // 1. What does the noisy tenant's client do with a rejection? (retry storm? queue? Link back to lab 2.)
 //    Good answer contains: it should queue / back off with jitter and respect backpressure, not retry instantly in a loop.
+// A: It could queue/back off with jitter
+
 // 2. Anthropic limits by requests AND tokens per minute. How would you change `cost` to model token limits?
-//    Good answer contains: pass cost = the estimated number of LLM tokens of the request (and size capacity/refill in tokens).
+//    Good answer contains: pass cost = the estimated number of LLM tokens of the request (and size capacity/refill in tokens). - Not very clear yet
+// Set cost to the estimated number of tokens in each request instead of flat 1, and size the bucket's
+// capacity and refill rate in tokens
+
+
 // 3. Which exam phrases point to this design? ("multi-tenant", "isolation", "noisy neighbor", "cost allocation")
 //    Good answer contains: you recognise at least two of those phrases as a signal for per-tenant quotas / queues.
+// isolation, noisy neighbor
+
 // 4. The two rows print the same noisyOk (305). Why does isolation not change how much noisy gets?
 //    Good answer contains: noisy's own bucket (10 + 5/s) is the same size as the shared one; isolation only protects quiet.
+// Isolation does not change how much noisy gets, Isolation protects quiet, noisy is still
+// capped at its own bucket

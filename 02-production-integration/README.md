@@ -7,7 +7,7 @@
 | 1 | [Classify failures before retrying](labs/01-classify-failures.ts) | ~20 min | nothing (offline) | topic 1 below |
 | 2 | [The retry storm (backoff + jitter)](labs/02-retry-storm.ts) | ~20 min | nothing (offline) | topics 1-2 below |
 | 3 | [Failover that doesn't silently break features](labs/03-fallback-parity.ts) | ~20 min | nothing (offline) | topic 1 below |
-| 4 | [One noisy tenant must not starve the rest](labs/04-tenant-quota.ts) | ~20 min | nothing (offline) | topic 2 below |
+| 4 | [One noisy tenant must not starve everyone else](labs/04-tenant-quota.ts) | ~20 min | nothing (offline) | topic 2 below |
 | 5 | [Which stage of the RAG pipeline failed?](labs/05-rag-stage-diagnosis.ts) | ~20 min | nothing (offline) | topic 5 below |
 | 6 | [Roll out a prompt change without betting the company](labs/06-canary-rollout.ts) | ~20 min | nothing (offline) | topic 4 below |
 

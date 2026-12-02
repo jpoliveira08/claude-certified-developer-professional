@@ -104,7 +104,7 @@ export type Action =
   | 'safety_path' //       refusal: hand to safety handling, never blind-retry
   | 'fail_fast'; //        client error: retrying can't help
 
-export function decide(o: Outcome): Action {
+export function decide(outcome: Outcome): Action {
   // TODO 1: return the right Action for this outcome. Think of it as a lookup table with two halves.
   //   WHY: a refusal, a truncation and a rate limit each need a DIFFERENT reaction; this function is where you tell them apart.
   //   Start with `if (o.kind === 'http_error') { ... }` (uses o.status), then handle the message case (uses o.stopReason).
@@ -119,7 +119,18 @@ export function decide(o: Outcome): Action {
   //                 model_context_window_exceeded         -> 'compact_context'
   //   Why: see the table in 02-production-integration/README.md, topic 1.
   //   Done when: every line below prints PASS.
-  throw new Error('not implemented');
+  if (outcome.kind === 'http_error') {
+    return outcome.status === 429 || outcome.status >= 500 ? 'retry_backoff' : 'fail_fast';
+  }
+
+  switch (outcome.stopReason) {
+    case 'end_turn': case 'stop_sequence': return 'accept';
+    case 'tool_use': return 'run_tools';
+    case 'pause_turn': return 'continue_turn';
+    case 'max_tokens': return 'raise_max_tokens';
+    case 'refusal': return 'safety_path';
+    case 'model_context_window_exceeded': return 'compact_context';
+  }
 }
 
 export function backoffMs(attempt: number, baseMs = 500, capMs = 30_000): number {
@@ -129,7 +140,7 @@ export function backoffMs(attempt: number, baseMs = 500, capMs = 30_000): number
   //   Step 2: return Math.random() * ceiling      (a random wait between 0 and the ceiling, e.g. 1732 ms)
   //   Done when: the three backoffMs lines print PASS.
   //   Answer in a comment: why add the random part when many clients fail at the same moment? (REFLECTION question 1 below)
-  throw new Error('not implemented');
+  return Math.random() * Math.min(capMs, baseMs * 2 ** attempt);
 }
 
 // ---- tests (don't edit) ----
@@ -165,13 +176,23 @@ process.exit(failed ? 1 : 0);
 // ═══ REFLECTION (fill in as bullets; a model answer is in labs/ANSWERS.md) ═══
 // 1. Why add the random part (jitter) when many clients fail at the same moment?
 //    Good answer contains: without it all clients wait the SAME time and come back together, colliding again (a "herd").
+// A: Let's suppose for some reason the endpoint goes down, and when it's up again all clients would send the request
+// causing an overload
+
 // 2. Why is `max_tokens` NOT simply retried as-is, and why is `refusal` never retried?
 //    Good answer contains: the same request gives the same truncation / the same refusal; the fix is a different request
 //    (bigger output budget) or a different path (safety handling), and a blind retry only doubles the cost.
+// A: Because if we reply with the same message same context windows, we'll get the same result, so we need 
+// increase the context window limit or when that happens leads the agent to a different path
+
 // 3. `tool_use` and `end_turn` are in a function about failures. Are they failures?
-//    Good answer contains: no, they are normal stop reasons; decide() classifies EVERY outcome so the caller has one place to branch.
+  //  Good answer contains: no, they are normal stop reasons; decide() classifies EVERY outcome so the caller has one place to branch.
+// A: No, they are not failures, they're normal stop reason and our 
+// decide() function covers every outcome, good or bad
+
 // 4. Why cap the wait at 30 seconds (capMs)?
 //    Good answer contains: without a cap the wait doubles forever (attempt 10 = 512 s, about 8.5 minutes), which is useless to a user.
-//
+// without the cap the waiting would double forever, so we could after 5 consecutives failures stop calling for 30s
+
 // Stretch: a tiny circuit breaker: after 5 consecutive failures stop calling for 30s, then allow one trial call.
 // Reference: https://martinfowler.com/bliki/CircuitBreaker.html
