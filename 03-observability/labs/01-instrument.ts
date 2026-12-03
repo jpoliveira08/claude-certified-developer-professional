@@ -110,6 +110,17 @@ export async function tracedCall(
     //     ('\n' ends the line, which is what makes the file JSONL; append (not write) keeps earlier lines.)
     //   Do NOT put params.messages or res.content in the record: that is the customer's text.
     //   Done when: calls.jsonl has 2 lines after a run, and neither contains the prompt text.
+    const u = res.usage;
+    const input = u.input_tokens, output = u.output_tokens;
+    const cacheWrite = u.cache_creation_input_tokens ?? 0, cacheRead = u.cache_read_input_tokens ?? 0;
+    const rec: CallRecord = {
+      ts: new Date().toISOString(), model: params.model, tenant: meta.tenant, feature: meta.feature,
+      latencyMs, stopReason: res.stop_reason, errorStatus: null,
+      inputTokens: input, outputTokens: output, cacheWriteTokens: cacheWrite, cacheReadTokens: cacheRead,
+      costUsd: costUsd(params.model, { input, output, cacheWrite, cacheRead }),
+    };
+    fs.appendFileSync(LOG, JSON.stringify(rec) + '\n');
+
     return res;
   } catch (err) {
     const latencyMs = Date.now() - started;
@@ -121,6 +132,12 @@ export async function tracedCall(
     //         (API errors carry the HTTP status; `?? null` covers errors with no status, like a network drop)
     //     inputTokens, outputTokens, cacheWriteTokens, cacheReadTokens, costUsd <- 0
     //   Done when: temporarily using a bad model name (e.g. 'nope') writes a line with errorStatus 404 or 400.
+    const rec: CallRecord = {
+      ts: new Date().toISOString(), model: params.model, tenant: meta.tenant, feature: meta.feature,
+      latencyMs, stopReason: null, errorStatus: (err as { status?: number }).status ?? null,
+      inputTokens: 0, outputTokens: 0, cacheWriteTokens: 0, cacheReadTokens: 0, costUsd: 0,
+    };
+    fs.appendFileSync(LOG, JSON.stringify(rec) + '\n');
     throw err;
   }
 }
@@ -147,9 +164,12 @@ if (import.meta.url === `file://${process.argv[1]}`) main();
 // ═══ REFLECTION (fill in as bullets; a model answer is in labs/ANSWERS.md) ═══
 // 1. Why must the failure path (TODO 2) exist? Name one outage a successes-only log would hide.
 //    Good answer contains: a concrete failure (429 rate limit, timeout), and "the dashboard would still look healthy".
-//
+// A: A 429 rate-limit storm returns no `usage`. Wihtou the catch record the log has to trace of it, so success-only dashboards stay green while users get nothing.
+
 // 2. Why do we store tenant and feature on every record?
 //    Good answer contains: "so we can slice later" (e.g. slow only for one customer or one feature), which an overall average hides.
-//
+// A: So we can slack: "slow only for globex" or "only the `report` feature". An overall average hides both
+
 // 3. Why log token counts and a prompt id/hash but not the prompt text?
 //    Good answer contains: privacy / zero data retention, and that numbers are enough to diagnose most problems (lab 4 goes deeper).
+// A: Privacy and zero data retention. Token counts and labels diagnose most problems

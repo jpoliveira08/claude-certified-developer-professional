@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CCDV-P · Exam mindmap</title>
+<style>
+  :root {
+    --ink: #111827;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --board: #f6f6f3;
+    --trap-bg: #fef2f2;
+    --trap-ink: #991b1b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background: var(--board);
+    background-image: radial-gradient(#d4d4cf 1px, transparent 1px);
+    background-size: 22px 22px;
+    padding: 36px 24px 48px;
+    line-height: 1.45;
+  }
+  header { text-align: center; margin-bottom: 28px; }
+  h1 { margin: 0 0 6px; font-size: 26px; font-weight: 700; letter-spacing: -0.3px; }
+  .sub { color: var(--muted); font-size: 14px; }
+
+  .hub {
+    max-width: 780px; margin: 0 auto 36px; background: var(--ink); color: #fff;
+    border-radius: 14px; padding: 18px 24px; text-align: center;
+    box-shadow: 0 6px 18px rgba(0,0,0,.12);
+  }
+  .hub .q { font-size: 20px; font-weight: 700; }
+  .hub .rule { margin-top: 8px; font-size: 14px; color: #d1d5db; }
+  .hub .weights { margin-top: 10px; font-size: 13px; color: #9ca3af; }
+
+  .grid {
+    max-width: 1200px; margin: 0 auto;
+    display: grid; gap: 18px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .card {
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    border-top: 6px solid var(--c); padding: 14px 16px 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card h2 { margin: 0; font-size: 16px; font-weight: 700; }
+  .pill {
+    font-size: 12px; font-weight: 600; color: var(--c);
+    background: color-mix(in srgb, var(--c) 12%, white);
+    border-radius: 999px; padding: 2px 9px; white-space: nowrap;
+  }
+  .label { font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+  ul { margin: 0; padding-left: 18px; font-size: 13.5px; }
+  li { margin: 3px 0; }
+  .topics li::marker { color: var(--c); }
+  .traps { background: var(--trap-bg); border-radius: 8px; padding: 9px 12px 9px 12px; }
+  .traps .label { color: var(--trap-ink); }
+  .traps ul { color: #1f2937; }
+  .traps li::marker { color: var(--trap-ink); }
+
+  .c0 { --c: #64748b; } .c1 { --c: #2563eb; } .c2 { --c: #ea580c; }
+  .c3 { --c: #059669; } .c4 { --c: #9333ea; } .c5 { --c: #db2777; }
+  .c6 { --c: #0891b2; } .c7 { --c: #dc2626; } .c8 { --c: #65a30d; }
+
+  footer { max-width: 1200px; margin: 26px auto 0; font-size: 13px; color: var(--muted); text-align: center; }
+
+  @media (max-width: 960px) { .grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>CCDV-P · Exam mindmap</h1>
+  <div class="sub">70 scenario questions (60 scored) · 120 min · pass 720/1000 · exam 10 Dec · no coding on the exam</div>
+</header>
+
+<div class="hub">
+  <div class="q">Given this situation, which change is best?</div>
+  <div class="rule">Fix the right stage · add a measurable gate · make the smallest change that meets the goal</div>
+  <div class="weights">Domains 01 + 02 + 03 + 05 + 07 ≈ 72% of the exam · the rest is spread across 00, 04, 06, 08</div>
+</div>
+
+<div class="grid">
+
+  <section class="card c0">
+    <div class="card-head"><h2>00 · Foundations</h2><span class="pill">assumed</span></div>
+    <div>
+      <div class="label">Topics</div>
+      <ul class="topics">
+        <li>Messages API is stateless · tokens &amp; context window</li>
+        <li>Tool use &amp; agent loop · stop reasons</li>
+        <li>Streaming · structured outputs · prompting</li>
+        <li>Thinking, effort, temperature</li>
+        <li>MCP · Claude Code · Agent SDK · cloud platforms</li>
+      </ul>
+    </div>
+    <div class="traps">
+      <div class="label">Exam traps</div>
+      <ul>
+        <li>Forgetting that the API is stateless: you resend the full history each call</li>
+        <li>Agent loops with no turn cap, so a bug runs up cost forever</li>
+        <li>Vague tool descriptions → wrong tool choice (descriptions are prompts)</li>
+        <li><code>max_tokens</code> is <em>your</em> output cap, not the context window. On <code>max_tokens</code>, raise the cap; don't blindly retry</li>
+        <li><code>refusal</code> is a safety case; don't retry the same request</li>
+        <li>Structured output guarantees the <em>shape</em>, not that the content is true</li>
+        <li>Temperature does not make a model safer or more correct</li>
+        <li>A line in CLAUDE.md is a request; a hook always runs</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card c1">
+    <div class="card-head"><h2>01 · Agent architecture</h2><span class="pill">17%</span></div>
+    <div>
+      <div class="label">Topics</div>
+      <ul class="topics">
+        <li>Workflow vs agent: pick the simplest that fits</li>
+        <li>Multi-agent orchestration</li>
+        <li>Durable execution (minutes to hours)</li>
+        <li>Context &amp; memory: compaction, context editing</li>
+        <li>Tool-using agent loop</li>
+      </ul>
+    </div>
+    <div class="traps">
+      <div class="label">Exam traps</div>
+      <ul>
+        <li>"Add more agents" is rarely the answer: more cost, more failure surface</li>
+        <li>Deleting old messages by hand can break tool_use/tool_result pairs and the cache. Prefer built-in compaction or context editing</li>
+        <li>Restarting a crashed agent from scratch + non-idempotent tools = duplicated side effects</li>
+        <li>Data-driven evolution (cost/quality numbers first) beats gut-feel rewrites</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card c2">
+    <div class="card-head"><h2>02 · Production integration</h2><span class="pill">20%</span></div>
+    <div>
+      <div class="label">Topics</div>
+      <ul class="topics">
+        <li>Reliability: classify the failure before reacting</li>
+        <li>Scale: find the binding constraint</li>
+        <li>Production MCP</li>
+        <li>Model &amp; prompt change management</li>
+        <li>RAG &amp; grounding</li>
+      </ul>
+    </div>
+    <div class="traps">
+      <div class="label">Exam traps</div>
+      <ul>
+        <li>"Retry everything more" is almost always wrong. The stop condition decides</li>
+        <li>Fixing the wrong stage: a bigger model when retrieval never found the doc</li>
+        <li>A fallback that silently loses a feature on the other platform</li>
+        <li>Big-bang prompt/model rollout with no eval gate and no rollback</li>
+        <li>Batch for interactive requests, or realtime for a nightly job</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card c3">
+    <div class="card-head"><h2>03 · Observability</h2><span class="pill">12%</span></div>
+    <div>
+      <div class="label">Topics</div>
+      <ul class="topics">
+        <li>Traces &amp; spans</li>
+        <li>Metrics &amp; logs per call</li>
+        <li>SLIs, SLOs, alerting</li>
+        <li>Cache performance</li>
+        <li>Quality drift · privacy &amp; ZDR</li>
+      </ul>
+    </div>
+    <div class="traps">
+      <div class="label">Exam traps</div>
+      <ul>
+        <li>Logging full prompts when the scenario says ZDR or regulated data</li>
+        <li>Alerting on averages. Latency and cost problems hide in p95/p99 and per-tenant tails</li>
+        <li>Reading single traces for a cohort pattern (or the reverse)</li>
+        <li>Cost up with flat traffic → check cache metrics and tokens per request, not request count</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card c4">
+    <div class="card-head"><h2>04 · Debugging &amp; incidents</h2><span class="pill">10%</span></div>
+    <div>
+      <div class="label">Topics</div>
+      <ul class="topics">
+        <li>Find where the problem originates</li>
+        <li>Non-deterministic and multi-step failures</li>
+        <li>Incident loop: mitigate first, then root-cause</li>
+        <li>Postmortem actions that are testable</li>
+      </ul>
+    </div>
+    <div class="traps">
+      <div class="label">Exam traps</div>
+      <ul>
+        <li>Rewriting the prompt or upgrading the model before checking what the model actually received</li>
+        <li>Root-causing while users are still affected, instead of mitigating first</li>
+        <li>Postmortem actions that are only "be more careful" (not testable, not automated)</li>
+        <li>Treating one failed trace as proof. The failure is probabilistic</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card c5">
+    <div class="card-head"><h2>05 · Evaluation</h2><span class="pill">12%</span></div>
+    <div>
+      <div class="label">Topics</div>
+      <ul class="topics">
+        <li>Offline evaluation before release</li>
+        <li>Keeping a suite valid over time</li>
+        <li>Pick the metric that fits the task</li>
+        <li>LLM-as-judge: calibrate vs human agreement (kappa)</li>
+        <li>Online quality on live traffic</li>
+      </ul>
+    </div>
+    <div class="traps">
+      <div class="label">Exam traps</div>
+      <ul>
+        <li>A judge with poor human agreement gating releases. Fix the judge first; don't lower the bar</li>
+        <li>"Use a bigger judge" as the first step. Calibration comes first</li>
+        <li>A test set that always passes is saturated, not "great quality"</li>
+        <li>Lowering the pass threshold to make the gate go green</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card c6">
+    <div class="card-head"><h2>06 · Cost &amp; latency</h2><span class="pill">8%</span></div>
+    <div>
+      <div class="label">Topics</div>
+      <ul class="topics">
+        <li>How cost is made up (token breakdown)</li>
+        <li>Prompt caching: static prefix first</li>
+        <li>Model routing, batch, budgets</li>
+        <li>Two latency numbers: time-to-first-token vs total</li>
+      </ul>
+    </div>
+    <div class="traps">
+      <div class="label">Exam traps</div>
+      <ul>
+        <li>Streaming as the cure for a <em>total</em>-latency target. It only helps time-to-first-token</li>
+        <li>Caching with the dynamic part (timestamp, user name) at the start of the prompt</li>
+        <li>Batch for user-facing requests</li>
+        <li>Optimizing the wrong thing: check the token breakdown first (input-heavy or output-heavy?)</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card c7">
+    <div class="card-head"><h2>07 · Guardrails &amp; security</h2><span class="pill">11%</span></div>
+    <div>
+      <div class="label">Topics</div>
+      <ul class="topics">
+        <li>Prompt injection</li>
+        <li>Lethal trifecta: private data + untrusted input + external action</li>
+        <li>Layered guardrails (defense in depth)</li>
+        <li>Identity, secrets, audit: per-agent, short-lived credentials</li>
+        <li>Red-teaming · FP/FN tuning</li>
+      </ul>
+    </div>
+    <div class="traps">
+      <div class="label">Exam traps</div>
+      <ul>
+        <li>"Strengthen the system prompt" is almost never the security answer</li>
+        <li>"Add logging" detects but doesn't prevent</li>
+        <li>"Lower effort/temperature" doesn't remove a capability</li>
+        <li>A shared long-lived API key for all agents. Look for per-agent identity + short-lived credentials</li>
+        <li>Tuning guardrails to lower false negatives while ignoring false positives (or the reverse)</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card c8">
+    <div class="card-head"><h2>08 · Agent fleet ops</h2><span class="pill">10%</span></div>
+    <div>
+      <div class="label">Topics</div>
+      <ul class="topics">
+        <li>Parallel agents for engineering tasks</li>
+        <li>Verification &amp; AI code review</li>
+        <li>Unattended and event-driven operation</li>
+        <li>Org-wide configuration (managed settings)</li>
+        <li>Steering long sessions · feedback loops</li>
+      </ul>
+    </div>
+    <div class="traps">
+      <div class="label">Exam traps</div>
+      <ul>
+        <li>Several agents in the <em>same</em> checkout. Give each its own worktree</li>
+        <li>Letting AI review block merges on day one</li>
+        <li>An unattended agent with broad permissions and no budget or escalation</li>
+        <li>Per-developer local settings where the scenario needs enforced org policy (answer: managed settings)</li>
+        <li>Sharing a Skill or MCP server org-wide without review</li>
+      </ul>
+    </div>
+  </section>
+
+</div>
+
+<footer>Source: each folder's README "Exam traps" section, plus the pitfalls in 00-foundations/README.md. Study order 00 → 08. Heaviest weights: 02 (20%), 01 (17%), 03 and 05 (12%), 07 (11%).</footer>
+
+</body>
+</html>

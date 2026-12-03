@@ -1,111 +1,147 @@
 # Quiz · 02 Production integration (12 questions, ~20 min)
 
-Biggest domain (20%). Answer before opening each answer. Aim for 9/12.
+Biggest domain (20%). Exam style: scenario, one best answer, plausible distractors. Answer before opening each answer. Aim for 9/12.
 
 ## Lab 01 · Classify failures
 
-**Q1.** A fallback path retries every failed request against a second model. Traces show a cluster of requests where the model declined to answer (`stop_reason: refusal`) and the retry produced the same refusal at double the cost. What is the best change?
-A. Add more retries. B. Branch on the stop condition: route refusals to a safety-handling path and don't retry them. C. Switch all traffic to the second model. D. Disable fallbacks.
+**Q1.** A fallback path retries every failed request against a second model. Traces show a cluster where the model declined to answer (`stop_reason: refusal`) and the retry produced the same refusal at double the cost. What is the best change?  
+A. Add more retries before falling back.  
+B. Switch all traffic to the second model.  
+C. Disable fallbacks entirely.  
+D. Branch on the stop condition: send refusals to a safety-handling path and don't retry them.
 
 <details><summary>Answer</summary>
 
-**B.** A refusal is a different failure class; repeating it just costs more. A multiplies cost, C/D trade one problem for another.
+**D.** A refusal is a different failure class; repeating it only costs more. A multiplies cost, B and C trade one problem for another.
 </details>
 
-**Q2 (select TWO).** Which outcomes are good candidates for retry with exponential backoff?
-A. HTTP 429 rate limit. B. HTTP 400 invalid request. C. HTTP 529 overloaded. D. `stop_reason: refusal`.
+**Q2 (select TWO).** Which outcomes are good candidates for retry with exponential backoff?  
+A. HTTP 400 invalid request.  
+B. HTTP 429 rate limit.  
+C. `stop_reason: refusal`.  
+D. HTTP 529 overloaded.
 
 <details><summary>Answer</summary>
 
-**A and C.** Both are transient. A 400 means your request is wrong (retrying can't fix it) and a refusal needs safety handling.
+**B and D.** Both are transient. A means your request is wrong, so retrying can't fix it, and a refusal needs safety handling.
 </details>
 
 ## Lab 02 · Retry storm
 
-**Q3.** After a short outage, 5,000 clients retry at exactly 1 s, 2 s, 4 s, 8 s. Each wave knocks the service over again. What is the most direct fix?
-A. Add jitter (a random component) to each client's backoff. B. Use a longer fixed delay. C. Increase the retry count. D. Remove backoff.
+**Q3.** After a short outage, 5,000 clients retry at exactly 1 s, 2 s, 4 s, 8 s. Each wave knocks the service over again. What is the most direct fix?  
+A. Use a longer fixed delay.  
+B. Increase the retry count so more clients eventually get through.  
+C. Add jitter to each client's backoff.  
+D. Retry immediately, with no backoff, to finish sooner.
 
 <details><summary>Answer</summary>
 
-**A.** Identical delays synchronize clients into waves; randomness spreads them. B just moves the wave, C worsens load, D is worse.
+**C.** Identical delays synchronize clients into waves; randomness spreads them. A moves the wave, B and D add load.
 </details>
 
-**Q4 (select TWO).** Which two measures reduce the load from retry waves?
-A. Honor the server's `retry-after` header when present. B. Queue work and apply backpressure to producers. C. Raise the max retry count. D. Lower the base backoff delay.
+**Q4 (select TWO).** Which measures reduce the load from retry waves?  
+A. Raise the max retry count.  
+B. Honor the server's `retry-after` header when present.  
+C. Lower the base backoff delay.  
+D. Queue work and apply backpressure to producers.
 
 <details><summary>Answer</summary>
 
-**A and B.** The server knows when it can accept again, and backpressure stops producers from sending faster than you serve. C and D increase pressure.
+**B and D.** The server knows when it can accept again, and backpressure stops producers from outrunning you. A and C increase pressure.
 </details>
 
 ## Lab 03 · Fallback parity
 
-**Q5.** The primary platform is down. The fallback platform doesn't support a beta feature that 10% of your requests rely on. What should have been done beforehand?
-A. Nothing: fail over everything. B. Verify feature parity per platform and design a degraded path (or a different route) for requests needing missing features. C. Remove the feature from the product. D. Retry the primary forever.
+**Q5.** The primary platform is down. The fallback platform doesn't support a beta feature that 10% of your requests rely on. What should have been done beforehand?  
+A. Remove the beta feature from the product.  
+B. Fail over everything and accept errors on that 10%.  
+C. Verify feature parity per platform and design a degraded path or alternate route for requests needing missing features.  
+D. Retry the primary until it recovers.
 
 <details><summary>Answer</summary>
 
-**B.** Parity is a design-time check. A silently breaks 10% of traffic, C is overkill, D never recovers.
+**C.** Parity is a design-time check. B silently breaks 10% of traffic, A is overkill, D never recovers during the outage.
 </details>
 
-**Q6.** A team triggers cross-model fallback on any non-success response, including refusals and context-window stops. What is the main flaw?
-A. It is too fast. B. Different stop conditions need different handling: a refusal or an over-long context isn't fixed by trying another model, and it adds cost. C. Fallbacks never help. D. It uses too few models.
+**Q6.** A team triggers cross-model fallback on any non-success response, including refusals and context-window overflows. What is the main flaw?  
+A. It fails over too quickly.  
+B. It uses too few fallback models.  
+C. Fallbacks never improve availability.  
+D. Different stop conditions need different handling: a refusal or an over-long context isn't fixed by another model, and it adds cost.
 
 <details><summary>Answer</summary>
 
-**B.** Fallback fits transient availability problems; refusals and context overflow need their own paths.
+**D.** Fallback fits transient availability problems; refusals and context overflow need their own paths.
 </details>
 
 ## Lab 04 · Tenant quota
 
-**Q7.** One customer's burst causes rate-limit errors for all other customers sharing your Claude capacity. Best design?
-A. Per-tenant quotas or queues (e.g. token buckets) with backpressure. B. A larger global retry count. C. Move every tenant to Batch. D. Disable retries.
+**Q7.** One customer's burst causes rate-limit errors for all other customers sharing your Claude capacity. Which design fixes the noisy-neighbor problem?  
+A. A larger global retry count.  
+B. Per-tenant quotas or queues (e.g. token buckets) with backpressure.  
+C. Move every tenant to the Batch API.  
+D. Retry with longer delays for everyone.
 
 <details><summary>Answer</summary>
 
-**A.** Isolation fixes the noisy-neighbor effect. B amplifies it, C breaks interactive use, D doesn't isolate anyone.
+**B.** Isolation fixes it. A and D amplify load for everyone, and C breaks interactive use.
 </details>
 
-**Q8.** A token bucket has capacity 10 and refills 5 tokens/second. A tenant is idle for 60 seconds, then sends 30 requests (cost 1 each) at the same instant. How many are allowed?
-A. 5 B. 10 C. 30 D. 60
+**Q8.** A token bucket has capacity 10 and refills 5 tokens/second. A tenant is idle for 60 seconds, then sends 30 requests (cost 1 each) at the same instant. How many are allowed?  
+A. 5  
+B. 30  
+C. 10  
+D. 60
 
 <details><summary>Answer</summary>
 
-**B.** The bucket refills only up to its capacity (10), so the burst is capped at 10. The rest are rejected until it refills.
+**C.** The bucket refills only up to its capacity (10), so the burst is capped at 10 and the rest are rejected until it refills.
 </details>
 
 ## Lab 05 · RAG stage diagnosis
 
-**Q9.** A RAG assistant answers wrongly. Logs show the right document was retrieved in the top-5, but the reranker pushed it out of the top-3 given to the model. Where do you fix it?
-A. Rewrite the generation prompt. B. Improve the reranking stage (and measure it). C. Re-index the corpus. D. Use a bigger model.
+**Q9.** A RAG assistant answers wrongly. Logs show the right document was retrieved in the top-5, but the reranker pushed it out of the top-3 given to the model. Where do you fix it?  
+A. Rewrite the generation prompt.  
+B. Re-index the corpus.  
+C. Use a larger generation model.  
+D. Improve the reranking stage, and measure it.
 
 <details><summary>Answer</summary>
 
-**B.** The failing stage is rerank. A/D act on stages that worked, C isn't needed (the doc is indexed and retrieved).
+**D.** The failing stage is rerank. A and C act on a stage that never saw the document, and B isn't needed (it is indexed and retrieved).
 </details>
 
-**Q10.** For a question the corpus can't answer, the assistant confidently invents an answer. Which grounding practice addresses this?
-A. Answer only from retrieved sources, cite them, and say "I don't know" when the sources don't contain the answer. B. Use a longer system prompt about politeness. C. Retrieve more chunks. D. Lower the number of cited sources.
+**Q10.** For a question the corpus can't answer, the assistant confidently invents an answer. Which change addresses this?  
+A. Retrieve more chunks per query.  
+B. Answer only from retrieved sources, cite them, and say "I don't know" when they don't contain the answer.  
+C. Add a longer system prompt about being polite and careful.  
+D. Cite fewer sources to reduce clutter.
 
 <details><summary>Answer</summary>
 
-**A.** Uncertainty declaration plus citations is the grounding practice; more chunks (C) won't help if the answer isn't in the corpus.
+**B.** Citations plus an uncertainty declaration are the grounding practice. More chunks (A) can't help if the answer isn't in the corpus.
 </details>
 
 ## Lab 06 · Canary rollout
 
-**Q11.** A canary has handled 8 requests with 2 errors. The script rolls back. What is the flaw?
-A. Nothing: 25% is high. B. The sample is too small to judge; require a minimum sample (and enough data) before promoting or rolling back. C. Canaries shouldn't exist. D. It should promote instead.
+**Q11.** A canary has handled 8 requests with 2 errors, and the script rolls back. What is the flaw?  
+A. Nothing: 25% errors is clearly too high.  
+B. It should have promoted instead.  
+C. The sample is too small to judge; require a minimum sample size before promoting or rolling back.  
+D. Canaries shouldn't be used for prompt changes.
 
 <details><summary>Answer</summary>
 
-**B.** Tiny samples are noise. Gate decisions on a minimum sample size.
+**C.** Tiny samples are noise. Gate decisions on a minimum sample size.
 </details>
 
-**Q12 (select TWO).** Besides error rate, which signals would you gate a prompt rollout on?
-A. p95 latency. B. Quality scores from an eval run on sampled traffic. C. The prompt's character count only. D. Which engineer wrote it.
+**Q12 (select TWO).** Besides error rate, which signals would you gate a prompt rollout on?  
+A. The prompt's character count.  
+B. p95 latency (and cost).  
+C. Which engineer wrote it.  
+D. Quality scores from an eval run on sampled traffic.
 
 <details><summary>Answer</summary>
 
-**A and B.** Latency (and cost) and quality are what LLM changes tend to move. C and D don't measure user impact.
+**B and D.** Latency/cost and quality are what LLM changes tend to move. A and C don't measure user impact.
 </details>
