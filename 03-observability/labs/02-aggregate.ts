@@ -1,77 +1,35 @@
-// LAB 03·2 · SLIs and failure cohorts: turn the raw call log into dashboard numbers.   (~30 min, offline)
+// LAB 03·2 · SLIs and failure cohorts (~30 min, offline)
 //
-// ═══ 1. THE BIG PICTURE ═══════════════════════════════════════════════════════════════════════════════════════════
-// - Lab 1 made your app write one record per API call. A file of 10,000 lines is useless to read by eye.
-// - A dashboard shows a few summary numbers instead. This lab computes them yourself:
-//     success rate, p50 and p95 latency, cache hit ratio, cost per customer.
-// - Then you look at ONLY the failures and group them, to see whether one cause explains most of them.
-// - Why it matters: averages hide problems. A single feature with long, cut-off answers can ruin the experience for
-//   some users while the "average" looks fine.
-// - The question this lab answers: what is going wrong in this log, and is it one systemic cause or random noise?
+// GOAL: turn the raw call log into 5 dashboard numbers, then group the failures
+//       to see if one systemic cause explains them. Averages hide problems; this lab shows how.
 //
-// ═══ 2. WORDS USED IN THIS LAB ════════════════════════════════════════════════════════════════════════════════════
+// RUN:  node 03-observability/labs/02-aggregate.ts              (sample-calls.jsonl, 10 hand-made lines)
+//       node 03-observability/labs/02-aggregate.ts calls.jsonl  (your log from lab 1; costs are 0 while lib/prices.ts is zeros)
+//
+// EXPECTED on the sample file:
+//   success 50% | p50 1200, p95 10200 | cache 0.46 (sonnet), 0 (haiku)
+//   globex costs far more than acme | top failure cohort: 'claude-sonnet-5-5 | max_tokens' x3
+//
+// WORDS USED IN THIS LAB
 // - SLI (service level indicator): a measured number about your service, e.g. "% of calls that succeeded".
-// - SLO (service level objective)  : the TARGET for an SLI, e.g. "99% succeed over 30 days". This lab only measures SLIs.
-// - percentile (p50, p95): sort all values, then pick the one at that position.
-//                          p50 (the median) = half of the calls were faster. p95 = 95% of calls were faster.
-//                          p95 shows the slow tail that an average hides.
-// - nearest-rank : the simple percentile method used here: index = ceil(p/100 x count) - 1 in the sorted list.
-// - cache hit ratio : share of input tokens that came cheaply from the prompt cache.
-//                     read / (read + write + plain input). Close to 1 = cache works; close to 0 = it does not.
-// - cohort : a group of records that share a property (same model, same error, ...). Cohort analysis = count failures
-//            per group and see which group is big.
-// - systemic problem : a problem with one repeatable cause (e.g. a limit set too low), as opposed to random bad luck.
-// - stop_reason 'max_tokens' : the answer was CUT OFF because it hit your output limit. 'refusal' = model declined.
-//                              Both arrive with HTTP 200 ("OK") but the user did not get a usable answer.
+// - SLO (service level objective): the TARGET for an SLI, e.g. "99% succeed over 30 days". This lab only measures SLIs.
+// - percentile (p50, p95): sort the values, pick the one at that position.
+//     p50 (median) = half of the calls were faster. p95 = 95% were faster. p95 shows the slow tail an average hides.
+// - nearest-rank: the simple percentile method used here: index = ceil(p/100 x count) - 1 in the sorted list.
+// - cache hit ratio: read / (read + write + plain input) tokens. Close to 1 = cache works; close to 0 = it does not.
+// - cohort: a group of records sharing a property (same model, same error...). Cohort analysis = count failures per group.
+// - systemic problem: one repeatable cause (e.g. a limit set too low), as opposed to random bad luck.
+// - stop_reason 'max_tokens': answer CUT OFF at your output limit. 'refusal': model declined.
+//     Both come back as HTTP 200, but the user got no usable answer.
 //
-// ═══ 3. THE DATA (sample-calls.jsonl, 10 lines, made by hand) ═════════════════════════════════════════════════════
-// - Each line is one API call, with exactly the fields of the CallRecord type from 01-instrument.ts:
-//     ts                : when it happened (ISO timestamp)
-//     model             : which Claude model ('claude-sonnet-5-5' = big, 'claude-haiku-5-5' = small and cheap)
-//     tenant            : customer ('acme' or 'globex')
-//     feature           : part of the product ('chat', 'report', 'classify')
-//     latencyMs         : total time in milliseconds
-//     stopReason        : 'end_turn', 'max_tokens', 'refusal', or null when the call threw an error
-//     errorStatus       : HTTP status if the call failed (429 here), else null
-//     inputTokens       : normal (uncached) input tokens
-//     outputTokens      : tokens the model wrote
-//     cacheWriteTokens  : input tokens stored into the cache on this call
-//     cacheReadTokens   : input tokens served from the cache
-//     costUsd           : dollars for this call (already filled in this file; no prices.ts needed)
-// - The 10 lines are, in order: 3 chat successes, 3 'report' calls that stopped with max_tokens,
-//   2 haiku 'classify' successes, 1 chat call that failed with 429, 1 chat call that ended in 'refusal'.
-// - ASSUMPTION: 10 lines is far too few for real percentiles; it only keeps the arithmetic checkable by hand.
-// - You can also run it on your real log from lab 1: `node 03-observability/labs/02-aggregate.ts calls.jsonl`.
-//   (Heads up: while lib/prices.ts is all zeros, your real costs will be 0.)
+// DATA: each line is a CallRecord (see 01-instrument.ts). The sample has 3 chat successes, 3 'report' calls that
+//   hit max_tokens, 2 haiku 'classify' successes, 1 chat 429 error, 1 chat 'refusal'. Ten lines is too few for real
+//   percentiles; it only keeps the arithmetic checkable by hand.
 //
-// ═══ 4. WORKED EXAMPLE (round numbers) ════════════════════════════════════════════════════════════════════════════
-// Four latencies, sorted: [10, 20, 30, 40].
-//   p50: index = ceil(0.50 x 4) - 1 = 2 - 1 = 1  -> 20
-//   p95: index = ceil(0.95 x 4) - 1 = 4 - 1 = 3  -> 40
-// Cache ratio: read 300, write 0, input 100  -> 300 / (300 + 0 + 100) = 0.75
-// Success rate: 3 of 4 calls ended with 'end_turn' and no error  -> 75%
-//
-// ═══ 5. YOUR 6 TODOs (TODO 1 is a helper; TODOs 3 and 6 reuse TODO 2's success rule) ══════════════════════════════
-//   TODO 1  percentile()      helper: pick the p-th percentile from a sorted list.      -> used by TODO 3
-//   TODO 2  success rate      what share of calls actually gave the user a usable answer. -> SLI 1; rule reused by TODO 6
-//   TODO 3  latency p50/p95   sort the latencies, call percentile(). Gap p50 vs p95 = slow tail. -> SLI 2
-//   TODO 4  cache hit ratio   per model, from SUMMED tokens (not an average of per-call ratios). -> SLI 3, feeds lab 3
-//   TODO 5  cost by tenant    who costs the most.
-//   TODO 6  failure cohorts   keep only the calls TODO 2 calls failures, group, count. -> tells you what to fix
-//
-// ═══ 6. DONE WHEN ═════════════════════════════════════════════════════════════════════════════════════════════════
-// - There are no PASS/FAIL checks here; you compare your printed numbers with the "Done when" lines in the TODOs.
-// - On the sample file a correct run shows: success 50%, p50 1200, p95 10200,
-//   cache ratio 0.46 (sonnet) and 0 (haiku), globex far more expensive than acme,
-//   and a cohort table whose top row is 'claude-sonnet-5-5 | max_tokens' with count 3.
-//
-// ═══ 7. STUCK? ═══════════════════════════════════════════════════════════════════════════════════════════════════
-// Open 03-observability/README.md → topics 3 and 7.
-// Hint ladder: TODO 1: handle the empty array first, then compute the index, then clamp it at 0 with Math.max.
-//              TODO 4: first build `{ read, write, input }` sums per model (a plain object keyed by model), then divide.
-//              TODO 6: write the success rule once as a small function `ok(r)` and use `!ok(r)` here.
-// Run: node 03-observability/labs/02-aggregate.ts            (uses sample-calls.jsonl)
-//      node 03-observability/labs/02-aggregate.ts calls.jsonl (uses your real log from 01-instrument.ts)
+// STUCK? 03-observability/README.md topics 3 and 7.
+//   Hints: TODO 1: handle empty array, then compute index, then clamp at 0 with Math.max.
+//          TODO 4: build { read, write, input } sums per model first, then divide.
+//          TODO 6: write the success rule once as ok(r) and use !ok(r) here.
 import fs from 'node:fs';
 import type { CallRecord } from './01-instrument.ts';
 
@@ -86,58 +44,80 @@ const records: CallRecord[] = fs
 console.log(`${records.length} records from ${file}\n`);
 
 function percentile(sorted: number[], p: number): number {
-  // TODO 1: nearest-rank percentile helper. `sorted` is ascending, p is 0..100; return 0 for an empty array.
-  //   WHY: TODO 3 needs "the value that 95% of calls beat"; this is the function that finds it.
-  //   Formula in plain words: index = ceil((p / 100) x how many values) - 1, but never below 0. Return sorted[index].
-  //   Example: sorted [10, 20, 30, 40], p = 50 -> ceil(0.5 x 4) - 1 = 1 -> 20.
-  //   Done when (sample file): p50 = 1200 and p95 = 10200.
-  return 0;
+  // TODO 1: nearest-rank percentile. `sorted` is ascending, p is 0..100; return 0 for an empty array.
+  //   index = ceil((p / 100) x count) - 1, never below 0. Return sorted[index].
+  //   Example: [10, 20, 30, 40], p = 50 -> ceil(0.5 x 4) - 1 = 1 -> 20.
+  if (sorted.length === 0) {
+    return 0;
+  }
+
+  const index = Math.max(0, Math.ceil((p / 100) * sorted.length) - 1);
+  return sorted[index]!;
 }
 
 // SLI 1: success rate.
-// TODO 2: a record is a success when errorStatus === null AND stopReason is 'end_turn' or 'tool_use'.
-//   WHY: an SLI should measure what the USER got. A cut-off ('max_tokens') or refused answer is HTTP 200 but still a failed task.
-//   Formula: (number of success records) / records.length, printed as a percentage.
-//   Example: in the 10-line sample, 3 chat + 2 classify = 5 successes -> 5 / 10 = 50%.
-//   Done when (sample file): 50%.
-//   Comment (answer in a comment line): should 'max_tokens' count as success? (did the user get the full answer?)
+// TODO 2: success = errorStatus === null AND stopReason is 'end_turn' or 'tool_use'. Print successes / total as a %.
+//   Sample: 3 chat + 2 classify = 5 of 10 -> 50%.
+//   Comment (answer in a comment line): should 'max_tokens' count as success?
+const ok = (r: CallRecord) => r.errorStatus === null && (r.stopReason === 'end_turn' || r.stopReason === 'tool_use');
+const successRate = records.filter(ok).length / records.length;
+console.log(`success rate: ${(successRate * 100).toFixed(0)}%`);   // 50%
 
 // SLI 2: latency.
 // TODO 3: const latencies = records.map((r) => r.latencyMs).sort((a, b) => a - b)
-//   (the `(a, b) => a - b` matters: plain .sort() compares numbers as text, so 10 would come before 9)
-//   WHY: percentiles need a sorted list. Then print percentile(latencies, 50) and percentile(latencies, 95).
-//   Example: the sample sorted is 150, 280, 300, 1100, 1200, 1250, 1300, 9800, 9900, 10200 -> p50 1200, p95 10200.
+//   (the `(a, b) => a - b` matters: plain .sort() compares as text, so 10 comes before 9)
+//   Print percentile(latencies, 50) and percentile(latencies, 95). Sample: 1200 and 10200.
 //   Comment (answer in a comment line): what does the gap between p50 and p95 tell you?
+const latencies = records.map((r) => r.latencyMs).sort((a, b) => a - b);
+console.log('latency p50:', percentile(latencies, 50), 'p95:', percentile(latencies, 95));   // 1200, 10200
 
 // SLI 3: cache hit ratio, per model.
-// TODO 4: for each model: cacheReadTokens / (cacheReadTokens + cacheWriteTokens + inputTokens), using the SUMS
-//   over that model's records. Group with a Map or a plain object keyed by r.model.
-//   WHY: a low ratio means you pay full price for tokens that could have been cheap reads. Lab 3 hunts such a drop.
-//   Use SUMS, not an average of per-call ratios: otherwise a tiny call counts as much as a huge one.
-//   Example: sonnet read sum 16000, write 0, input sum 18950 -> 16000 / 34950 = 0.46. Haiku never reads the cache -> 0.
-//   Done when (sample file): about 0.46 for claude-sonnet-5-5 and 0 for claude-haiku-5-5.
+// TODO 4: per model: cacheReadTokens / (cacheReadTokens + cacheWriteTokens + inputTokens), using SUMS over that
+//   model's records (not an average of per-call ratios, or tiny calls count as much as huge ones).
+//   Sample: sonnet 16000 / (16000 + 0 + 18950) = 0.46; haiku never reads the cache -> 0. Lab 3 hunts a drop in this.
+const sums = new Map<string, { read: number; write: number; input: number }>();
+for (const r of records) {
+  const s = sums.get(r.model) ?? { read: 0, write: 0, input: 0 };
+  s.read += r.cacheReadTokens; s.write += r.cacheWriteTokens; s.input += r.inputTokens;
+  sums.set(r.model, s);
+}
+for (const [model, s] of sums) {
+  const total = s.read + s.write + s.input;
+  console.log(`cache ratio ${model}:`, total === 0 ? 0 : (s.read / total).toFixed(2));   // sonnet 0.46, haiku 0
+}
 
 // Cost by tenant.
-// TODO 5: sum r.costUsd per r.tenant and print tenants sorted by total, highest first.
-//   WHY: shows who (or what) is driving the bill. One customer or feature is often most of it.
-//   Example: sample total is $0.28; globex has the three expensive 'report' calls, so it is the top row.
+// TODO 5: sum r.costUsd per r.tenant, print sorted by total, highest first.
+//   Sample: total $0.28; globex has the three expensive 'report' calls, so it is the top row.
+const costByTenant = new Map<string, number>();
+for (const r of records) costByTenant.set(r.tenant, (costByTenant.get(r.tenant) ?? 0) + r.costUsd);
+console.log('cost by tenant:', [...costByTenant].sort((a, b) => b[1] - a[1]));   // globex ≈ 0.253, acme ≈ 0.027
 
 // Failure cohorts.
-// TODO 6: take only the NON-success records (same rule as TODO 2), group by `${r.model} | ${r.errorStatus ?? r.stopReason}`,
-//   count each group and print them sorted by count, highest first.
-//   WHY: one failure is an anecdote; a group of 3 with the same cause is a lead. The key mixes model with error/stop reason.
-//   (`a ?? b` means "use a, unless it is null, then use b": an API error has a status, a cut-off has a stopReason.)
-//   Example key: 'claude-sonnet-5-5 | max_tokens'. Done when (sample file): that group has count 3 and tops the list.
-//   Comment (answer in a comment line): which cohort in the sample file is the systemic problem, and what would you do about it?
+// TODO 6: keep only NON-success records (same rule as TODO 2), group by `${r.model} | ${r.errorStatus ?? r.stopReason}`,
+//   print counts sorted highest first. (`a ?? b` = use a unless it is null: API errors have a status, cut-offs a stopReason.)
+//   Sample: 'claude-sonnet-5-5 | max_tokens' has count 3 and tops the list.
+//   Comment (answer in a comment line): which cohort is the systemic problem, and what would you do about it?
+const failures = new Map<string, number>();
+for (const r of records.filter((r) => !ok(r))) {
+  const key = `${r.model} | ${r.errorStatus ?? r.stopReason}`;
+  failures.set(key, (failures.get(key) ?? 0) + 1);
+}
+console.log('failure cohorts:', [...failures].sort((a, b) => b[1] - a[1]));
+// top row: 'claude-sonnet-5-5 | max_tokens' : 3
+
 // ═══ REFLECTION (fill in as bullets; a model answer is in labs/ANSWERS.md) ═══
 // 1. Why is p95 more useful than the average for latency?
-//    Good answer contains: a few very slow calls barely move the average but are what unhappy users feel.
-//
+// A: The average mixes every call together, so a few very slow calls get diluted by many fast ones and barely move it.
+//    p95 is the time that 95 out of 100 calls finished within, so it shows how long the slowest 1 in 20 users waits.
+//    On the sample (10 calls, sorted): p50 = 5th call = 1.2 s; p95 = 10th call = the slowest, 10.2 s.
+//    An average would hide that tail, and the tail is what frustrated users feel.
+
 // 2. Why does 'max_tokens' count as a failure for the success SLI even though the HTTP call returned 200?
-//    Good answer contains: SLIs measure the user's outcome; a cut-off answer is not a usable answer.
-//
-// 3. Which cohort is systemic, what do the 3 calls have in common, and what do you change?
-//    Good answer contains: sonnet + max_tokens, all feature 'report', output at 4096; raise the limit or shorten output; alert on it.
-//
+// A: The HTTP call returned 200, but the answer was cut off, so the user did not get a usable answer. SLIs measure the user's outcome, not the HTTP status.
+
+// 3. Which cohort is systemic, what do the 3 calls have in common, and what do you change? (Find the failure group that comes from repeatable cause)
+// A: [ 'claude-sonnet-5-5 | max_tokens', 3 ], We could either, raise max_tokens or either make the report output shorter.
+
 // 4. Why sum tokens across records for the cache ratio instead of averaging each call's ratio?
-//    Good answer contains: big calls should weigh more than small ones; averaging ratios gives a misleading number.
+// A: cache ratio: - the share of input tokens that were read from the cache. Summing weights each call by its size, so the ratio reflects the token you actually paid for, not the number of calls.

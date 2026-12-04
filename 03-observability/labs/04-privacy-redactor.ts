@@ -90,7 +90,13 @@ function toLog(e: RawEvent, captureContent = false): Record<string, unknown> {
   //   promptHash = sha16(promptText)    (sha16 is defined above; it is what lets you spot repeats without storing text)
   //   Start from the always-kept fields; if (captureContent) add system, messages, reply, toolCalls.
   //   Careful: `usage` is only numbers (safe). `toolCalls` has args with private data, so only the names go in the safe log.
-  return {};
+  const promptText = e.system + '\n' + e.messages.map((m) => m.content).join('\n');
+  const base = {
+    requestId: e.requestId, tenant: e.tenant, model: e.model, usage: e.usage, latencyMs: e.latencyMs,
+    toolNames: e.toolCalls.map((t) => t.name), promptChars: promptText.length, replyChars: e.reply.length,
+    promptHash: sha16(promptText),
+  };
+  return captureContent ? { ...base, system: e.system, messages: e.messages, reply: e.reply, toolCalls: e.toolCalls } : base;
 }
 
 const safe = JSON.stringify(toLog(event));
@@ -109,12 +115,11 @@ finish();
 
 // ═══ REFLECTION (fill in as bullets; a model answer is in labs/ANSWERS.md) ═══
 // 1. A hash of a short, guessable prompt can sometimes be reversed by guessing. When is a plain hash NOT safe enough?
-//    Good answer contains: when the possible inputs are few or guessable (a short menu choice, an ID number): an attacker hashes
-//    all guesses and compares. A keyed hash (HMAC with a secret) or no hash at all is safer.
-//
+// A:When the input space is small or guessable (a menu choice, an ID number). An attacker hashes every guess and compares. Use a keyed hash (hmac with a secret), or no hash at all
+
 // 2. What should the default for captureContent be, and who should be able to turn it on for one tenant?
-//    Good answer contains: default OFF; on only per tenant, explicitly, by a named owner, with an expiry date.
-//
+// A: OFF. Turn it on per tenant, explicitly, with a named owner and an expiry date
+
 // 3. You still need to debug "the model gave a weird answer" for this tenant. What can you do without content?
 //    (Hint: token counts, stop_reason, tool names, latency, prompt version id, replay with synthetic data.)
-//    Good answer contains: at least two of those signals, and "reproduce it with made-up data" instead of the real text.
+// A: Use token counts, stop_reason, tool names, latency, the prompt version id, and reproduce the problem with made-up data instead of real text.

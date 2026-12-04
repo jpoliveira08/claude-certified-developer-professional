@@ -71,7 +71,11 @@ function hitRatio(rs: Row[]): number {
   //   Use SUMS over the rows (not an average of per-row ratios).
   //   Example: 10 healthy rows -> read 40000, write 0, input 2000 -> 40000 / 42000 = 0.952.
   //   The first bucket is lower (0.86) because row 0 had to write the cache once: (9 x 4000) / (36000 + 4000 + 2000) = 0.857.
-  return 0;
+  const read = rs.reduce((s, r) => s + r.cacheRead, 0);
+  const write = rs.reduce((s, r) => s + r.cacheWrite, 0);
+  const input = rs.reduce((s, r) => s + r.input, 0);
+  const total = read + write + input;
+  return total === 0 ? 0 : read / total;
 }
 
 function firstPrefixChange(rs: Row[]): number {
@@ -79,6 +83,8 @@ function firstPrefixChange(rs: Row[]): number {
   //   WHY: the bucket view tells you "somewhere in rows 30-39"; this tells you the EXACT row, which you match to a deploy time.
   //   Return -1 if it never changes. Start the loop at 1 (row 0 has no previous row).
   //   Example: hashes ['a','a','b'] -> index 2.
+  for (let i = 1; i < rs.length; i++) if (rs[i]!.prefixHash !== rs[i - 1]!.prefixHash) return i;
+
   return -1;
 }
 
@@ -88,7 +94,8 @@ function firstPrefixChange(rs: Row[]): number {
 //   0.5 is just a round "clearly broken" threshold for this lab; healthy buckets sit near 0.95.
 //   Example: ratios 0.86 0.95 0.95 0.00 ... -> first one below 0.5 is index 3 (records 30-39).
 const buckets: number[] = [];
-let firstBadBucket = -1;
+for (let b = 0; b < rows.length; b += 10) buckets.push(hitRatio(rows.slice(b, b + 10)));
+let firstBadBucket = buckets.findIndex((r) => r < 0.5);
 console.log('bucket ratios:', buckets.map((r) => r.toFixed(2)).join(' '));
 
 check('overall ratio is about 0.46', Math.abs(hitRatio(rows) - 0.46) < 0.01, `(got ${hitRatio(rows).toFixed(3)})`);
@@ -100,14 +107,13 @@ finish();
 
 // ═══ REFLECTION (fill in as bullets; a model answer is in labs/ANSWERS.md) ═══
 // 1. Look at the new prefixHash values. What was added to the system prompt, and where? Why does that break caching?
-//    Good answer contains: a timestamp (time-30, time-31, ...) at the START of the prompt; caching needs an identical start,
-//    and a value that changes every request makes every start new.
-//
+// A: A per-request timestamp at the start of the prompt. Caching needs an identical prefix, so a value that changes every request makes every prefix new
+
 // 2. Write the one-line fix. (Hint: static content first, dynamic content last.)
-//    Good answer contains: move the timestamp after the cached part (end of the prompt / after the cache breakpoint) or drop it.
-//
+// A: Put the timestamp after the cache breakpoint (end of the prompt), or drop it. Static content first, dynamic content last
+
 // 3. Which dashboard metric would have caught this within minutes? What alert threshold would you set?
-//    Good answer contains: cache hit ratio, alerting when it falls below a level a bit under your normal (here normal ~0.95, so e.g. 0.7 for a few minutes).
-//
+// A: Cache hit ratio. Normal is about 0.95, so alert when it falls below about 0.7 for a few minutes
+
 // 4. Request volume was flat. Why would an "alert on request count" never have fired?
-//    Good answer contains: nothing about the NUMBER of requests changed, only the cost per request.
+// A: Request volume stayed flat. Only the cost per request changed, and a count alert cannot see that

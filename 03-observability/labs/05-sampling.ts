@@ -68,7 +68,8 @@ function shouldKeep(t: Trace, r: () => number): boolean {
   //   Plain words: "if it is an error or slow, keep it; else flip a 2% coin".
   //   Use the `r` parameter for the coin (not Math.random) so the output stays repeatable.
   //   Example: an error trace -> true. A 600 ms healthy trace -> true only if r() returned less than 0.02.
-  return true;
+  if (t.error || t.latencyMs > 8000) return true;
+  return r() < 0.02;
 }
 
 const keepRand = rng(99);
@@ -92,13 +93,11 @@ finish();
 
 // ═══ REFLECTION (fill in as bullets; a model answer is in labs/ANSWERS.md) ═══
 // 1. You'd like to report "overall error rate" from the kept traces. Why would that number be wrong? How would you fix it?
-//    (Hint: weight each kept healthy trace by 1/0.02 = 50, or compute rates from METRICS that count every request.)
-//    Good answer contains: errors were kept at 100% but healthy ones at 2%, so errors look far more common (22% vs 1%);
-//    fix by weighting or by using metrics.
-//
+// A: Errors are kept at 100% but healthy traces only at 2%, so errors look about 20 times more common (22% vs 1%). Fix it by weighting each kept helathy trace by 50, or by computing rates from request-level metrics that count every request.
+
 // 2. Which kind of question is this sample GOOD for? ("why do errors happen?"  vs  "how often do they happen?")
-//    Good answer contains: "why" (you have all the failures to inspect); NOT "how often" (use metrics for that).
-//
+// A: "why": you have failures to inspect, "not how often", use metrics for those
+
 // 3. What other keep-rules would you add for an agent system? (a tenant under investigation, a new prompt version,
 //    traces with refusals, very long tool chains...)
-//    Good answer contains: at least two rules, each tied to a reason (something rare or recently changed that you want to watch).
+// A: Keep traces with refusals, traces from a prompt version under canary, traces fro a tentant under investigation, and unusually long tool chains. Each rule needs a reason: something rare or recently changed that you want to watch.
