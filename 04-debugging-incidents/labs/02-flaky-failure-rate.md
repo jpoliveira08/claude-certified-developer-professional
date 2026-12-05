@@ -39,6 +39,17 @@ Old: 2 failures in 100. New: 6 in 100.
 
 Same rates with 1000 runs each: cutoff about 0.026, so 0.04 is significant. More runs shrink uncertainty.
 
+## How to decide: real or luck?
+
+1. Get each rate: `failures / n`.
+2. Get each stderr: `sqrt(rate * (1 - rate) / n)`.
+3. Combine them: `combined = sqrt(seA^2 + seB^2)`.
+4. Cutoff = `3 * combined`.
+5. Gap = `|rateA - rateB|`.
+6. If gap > cutoff, the difference is real. If not, you can't tell it apart from luck.
+
+There is no fixed percentage: the cutoff is recomputed from your own data each time. "Not significant" means "not proven different," not "proven the same."
+
 ## Your TODOs
 
 Chain: `runOnce x n` -> TODO 1 -> `{ rate, stderr }` -> TODO 2 -> real difference?

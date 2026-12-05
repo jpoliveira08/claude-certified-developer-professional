@@ -70,8 +70,10 @@ function diagnose(trace: Trace): Culprit {
    * Why: checks overlap (B also has empty upstream), earliest cause wins.
    * Keep the fallback: the model saw the fact and still got it wrong.
    */
-
-  return 'model';
+  if (trace.tools.some((x) => !x.ok)) return 'tool';             // explicit error evidence: strongest signal, check first
+  if (!trace.upstream.includes(trace.goldFact)) return 'data';        // the fact never arrived (not indexed, not produced)
+  if (!trace.contextSeen.includes(trace.goldFact)) return 'harness';  // it arrived, but your code lost it before the model
+  return 'model';                                             // the model saw the fact and still got it wrong
 }
 
 const expected: Record<string, Culprit> = {
@@ -94,12 +96,18 @@ finish();
  * 1. For each ticket, what is the FIRST thing you'd do? (A: ?, B: ?, C: ?, D: ?)
  *    Options: fix ingestion / add timeout+retry+error handling / raise the truncation limit or summarize properly /
  *    add an eval case + try a clearer prompt.
+ * A: A - fix the ingestion/indexing, add the policy page to the index
+ * B - add a timout + retry, make the agent say "I couldn't fetch the price" instead of improvising
+ * C - stop truncating (raise the limit or summarize properly), never cut silently
+ * D - add the case to the eval suite, then try a clearer prompt or another model and re-run the evals
  */
 
 /**
  * 2. Which ticket would "rewrite the system prompt" have fixed? What would it have cost you in the other three?
+ * A: Ticket D, costs time spent on the wrong stage, a user who stays unhappy, and a risk of regressions in cases that worked
  */
 
 /**
  * 3. Why is it important to log `contextSeen` (what the model actually received), not just the original inputs?
+ * Your harness changes the inputs (truncates, ...) before the model sees them. Without that, ticket C looks like identical to a model failure, which is hard to trace where the issue is really coming from.
  */

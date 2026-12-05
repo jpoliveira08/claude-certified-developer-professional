@@ -31,11 +31,10 @@ function measure(config: Config, n: number, seed: number): Measure {
    * Why: the rate is what you compare; stderr says how much to trust it.
    * Example: 46 failures in 500 runs -> rate 0.092, stderr about 0.013.
    */
-
-  return {
-    rate: 0,
-    stderr: 0,
-  };
+  let failures = 0;
+  for (let i = 0; i < n; i++) if (runOnce(config, rand)) failures++; // runOnce returns true when the run FAILED
+  const rate = failures / n;
+  return { rate, stderr: Math.sqrt((rate * (1 - rate)) / n) };
 }
 
 function significant(a: Measure, b: Measure): boolean {
@@ -46,7 +45,7 @@ function significant(a: Measure, b: Measure): boolean {
    * Example: both 0.05 at n = 20: gap 0 > cutoff 0.207? No -> false.
    */
 
-  return false;
+  return Math.abs(a.rate - b.rate) > 3 * Math.sqrt(a.stderr ** 2 + b.stderr ** 2);
 }
 
 for (const n of [20, 500]) {
@@ -75,12 +74,18 @@ finish();
  * REFLECTION (answer in comments, as bullets; model answers are in labs/ANSWERS.md)
  *
  * 1. Roughly how many runs did you need before the answer was trustworthy? What sets that number?
+ * Hundreds. With the true rates (1% vs 8%), the cutoff formula needs about 150 runs per config; the lab uses 500 to be safe. The number is set based on the size of the gap and how rare the failures are
  */
 
 /**
  * 2. In production you can't "run 500 times". What do you use instead? (traffic split, canary, replaying saved inputs)
+ * Traffic plit: Send a share of live traffic to each version and compare failures rates
+ * Canary: send a small share (5%) to the new version first and watch its rate before widening
+ * Replay saved inputs
  */
 
 /**
  * 3. Which two things must you hold constant when comparing configs? (same inputs, same model version...)
+ * The same inputs and the same model version, and everything else
+ * Only ONE thing may differ, otherwise you can't say what caused the change
  */
