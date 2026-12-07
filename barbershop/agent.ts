@@ -507,7 +507,8 @@ async function llmCall(ctx: Ctx, summary: TurnSummary, params: ModelRequest, ste
     usage,
     costUsd: cost,
     latencyMs: performance.now() - t1,
-    payload: { step, stop_reason: resp.stop_reason, variant: ctx.variant, effort, mode: getSetting('mode', 'agent'), ttft_ms: ttftMs },
+    // barber_note: true when the S20 system note was the last message of this request (visible in the /obs trace).
+    payload: { step, stop_reason: resp.stop_reason, variant: ctx.variant, effort, mode: getSetting('mode', 'agent'), ttft_ms: ttftMs, barber_note: params.messages.at(-1)?.role === 'system' },
   });
   return resp;
 }
@@ -548,7 +549,7 @@ function midConversationNote(conversationId: number): Anthropic.MessageParam | n
   return { role: 'system', content: 'Um barbeiro atendeu esta conversa. Considere as mensagens dele antes de responder.' };
 }
 
-// S20: the note is the last entry of every request in the turn (the placement the API accepts for it), never stored in history.
+// S20: the workflow path builds fresh requests, so the note goes last in each one. The agent loop adds it once instead (see agentLoop). Never stored in history.
 const withNote = (msgs: Anthropic.MessageParam[], note: Anthropic.MessageParam | null): Anthropic.MessageParam[] => (note ? [...msgs, note] : msgs);
 
 function emitAgentMessage(conversationId: number, traceId: string, text: string): void {
@@ -603,8 +604,10 @@ async function workflowReply(ctx: Ctx, summary: TurnSummary, system: Anthropic.T
 // S14 streaming applies to these reply calls when the setting is on.
 async function agentLoop(ctx: Ctx, summary: TurnSummary, system: Anthropic.TextBlockParam[], messages: Anthropic.MessageParam[], note: Anthropic.MessageParam | null): Promise<void> {
   const stream = getSetting('streaming', '0') === '1';
+  // S20: the note is added once, right after the customer's message, and never moved. Moving it between requests changes the prefix the API checks for thinking blocks.
+  if (note) messages.push(note);
   for (let step = 0; step < MAX_STEPS; step++) {
-    const resp = await replyWithCap(ctx, summary, { model: MODEL, system, messages: withNote(messages, note), tools: toolsParam() }, step, stream);
+    const resp = await replyWithCap(ctx, summary, { model: MODEL, system, messages, tools: toolsParam() }, step, stream);
     messages.push({ role: 'assistant', content: resp.content });
     if (resp.stop_reason === 'tool_use') {
       const uses = resp.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');

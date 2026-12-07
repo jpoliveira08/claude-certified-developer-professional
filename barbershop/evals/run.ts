@@ -112,7 +112,7 @@ async function judge(conversationId: number, criteria: string[]): Promise<{ resu
     return { results: parsed.results ?? [], cost, raw };
   } catch {
     // Haiku sometimes returns almost-JSON. Fall back to reading each "pass" value in order.
-    const passes = [...raw.matchAll(/"pass"\s*:\s*(true|false)/g)].map((m) => ({ pass: m[1] === 'true', reason: '' }));
+    const passes = [...raw.matchAll(/"pass"\s*:\s*(true|false)/g)].map((m) => ({ criterion: '', pass: m[1] === 'true', reason: '' }));
     return { results: passes, cost, raw };
   }
 }
