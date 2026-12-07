@@ -1,19 +1,21 @@
 # 06 · Cost and Latency Optimization at Scale (8%, Day 12, ~1.5 h)
 
-> **Lab-first.** Do the labs in order. Each is a small, self-contained scenario. Try it before reading anything; open a topic below only when you're stuck (each lab names which one). Afterwards compare with [labs/ANSWERS.md](labs/ANSWERS.md). When the labs are done, take the **[quiz](QUIZ.md)** (8 exam-style questions) to check what stuck.
+> **Read, then quiz.** Read the topics in order. Each is explained in a few lines; 📖 links are optional deeper reading. When you're done, take the **[quiz](QUIZ.md)** (8 exam-style questions) to check what stuck.
 
-| # | Lab | Time | Needs | Stuck? open |
-|---|---|---|---|---|
-| 1 | [Prompt caching: see it work, then break it](labs/01-prompt-caching.ts) | ~30 min | API key | topic 2 below |
-| 2 | [Where does the money go? Model it](labs/02-cost-model.ts) | ~25 min | nothing (offline) | topics 1-3 below |
-| 3 | [Hit the latency target with the fewest changes](labs/03-latency-budget.ts) | ~25 min | nothing (offline) | topic 4 below |
-| 4 | [Stop overspending before the invoice](labs/04-tenant-budget.ts) | ~15 min | nothing (offline) | topic 3 below |
+## Topics at a glance
+
+| # | Topic | The exam question it answers |
+|---|---|---|
+| 1 | How cost is made up | Where does the money go? |
+| 2 | Prompt caching | Why are cache reads near zero? |
+| 3 | Model routing, batch, budgets | How do you cut cost without losing quality, and stop one tenant overspending? |
+| 4 | Latency: two different numbers | Which latency number breaks the target, and what fixes it? |
 
 Each topic is explained here; 📖 links are optional. Unknown word? [../glossary.md](../glossary.md). Prices change, so use the pricing page for numbers: https://platform.claude.com/docs/en/about-claude/pricing
 
 ---
 
-**Reference topics.** Open one only when a lab sends you here.
+**Topics.** Read them in order.
 
 ## 1. How cost is made up
 
@@ -72,3 +74,14 @@ A. Review the monthly invoice. B. Meter usage per tenant and enforce a budget be
 **Q2: B.** Latency-tolerant bulk work belongs in Batch; validate the cheaper model with evals.
 **Q3: B.** Enforcement must happen before spend.
 </details>
+
+## Topic checks
+
+Each topic has a short page with 3 questions in [topics/](topics/). Answers:
+
+| Topic | Page | Answers |
+|---|---|---|
+| 1 | [How cost is made up](topics/01-cost-anatomy.md) | 1-A, 2-C, 3-D |
+| 2 | [Prompt caching](topics/02-prompt-caching.md) | 1-B, 2-D, 3-A |
+| 3 | [Routing, batch, budgets](topics/03-routing-batch-budgets.md) | 1-C, 2-A, 3-B |
+| 4 | [Latency](topics/04-latency.md) | 1-D, 2-B, 3-C |

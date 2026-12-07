@@ -2,7 +2,7 @@
 
 Exam style: scenario, one best answer, plausible distractors. Answer before opening each answer. Aim for 6/7.
 
-## Lab 01 · Who broke it
+## Who broke it (topic 1)
 
 > Terms: **harness** = the code you wrote around the model (builds the prompt, cuts or reformats text). **Supervisor/worker** = one agent delegates subtasks to helper agents and combines their results. **Trace** = the saved record of what each step received and returned.
 
@@ -28,7 +28,7 @@ D. Swap the supervisor for a different model.
 **A.** If the model never saw the fact, it isn't a model failure. B, C and D change things before you know where the fact was lost.
 </details>
 
-## Lab 02 · Flaky failure rate
+## Flaky failure rate (topic 2)
 
 > Terms: **non-deterministic** = the same input can give different results on different runs. **Failure rate** = failures ÷ runs. **Replay** = run the same saved inputs again.
 
@@ -54,7 +54,7 @@ D. Check the provider's status page for incidents.
 **C.** Same inputs, one variable changed, enough repetitions. A mixes in changes in traffic and data, B has no control group, D is unrelated to your outputs.
 </details>
 
-## Lab 03 · Incident timeline
+## Incident timeline (topic 3)
 
 > Terms: **model alias** = a name that points at a model version and can move to a newer one without your code changing. **Pin** = fix an exact version so it can't move. **Postmortem** = the write-up after an incident. **Regression eval** = a saved test that fails if the problem returns. **σ (sigma)** = standard deviation, how much a normal metric wobbles; mean + 3σ is a common alert line.
 

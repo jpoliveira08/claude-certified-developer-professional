@@ -1,6 +1,6 @@
 # 01 · Advanced Agent Architecture and Orchestration (17%, Days 4-5, ~3 h)
 
-> **Lab-first.** Do the labs in order. Each is a small, self-contained scenario. Try it before reading anything; open a topic below only when you're stuck (each lab names which one). Afterwards compare with [labs/ANSWERS.md](labs/ANSWERS.md). When the labs are done, take the **[quiz](QUIZ.md)** (6 exam-style questions) to check what stuck.
+> **Read, then quiz.** Read the topics in order. Each is explained in a few lines; 📖 links are optional deeper reading. When you're done, take the **[quiz](QUIZ.md)** (6 exam-style questions) to check what stuck.
 
 ## Big picture of this module
 
@@ -14,24 +14,28 @@
   - Workflow = "look up order → apply refund policy → write reply", always in that order.
   - Agent = the model chooses which tool to call next, in a loop, until it decides it's done.
 
-## How the labs connect
+## How the topics connect
 
-- **Lab 1 (checkpoint & resume)**: what to save so a crashed agent restarts mid-way, and why repeated actions (emails) must be safe → topic 3.
-- **Lab 2 (workflow or agent?)**: use numbers from logs to decide which kinds of tickets can use the cheaper workflow → topic 1.
-- **Lab 3 (context diet)**: shrink a conversation that grew too big, without making the API reject it → topic 4.
-- Order: *design the system* (2) → *make it survive failures* (1) → *keep it from growing too big* (3). Labs 2 and 3 are optional extras.
+- **Topic 1 (workflow or agent?)**: use numbers from logs to decide which kinds of tickets can use the cheaper workflow.
+- **Topic 2 (multi-agent)**: when one agent is overloaded, split the work, and watch for what can go wrong.
+- **Topic 3 (durable execution)**: what to save so a crashed agent restarts mid-way, and why repeated actions (emails) must be safe.
+- **Topic 4 (context and memory)**: shrink a conversation that grew too big, without making the API reject it.
+- Order: *decide the architecture* (1, 2) → *make it survive failures* (3) → *keep it from growing too big* (4).
 
-| # | Lab | Time | Needs | Stuck? open |
-|---|---|---|---|---|
-| 1 | [Checkpoint & resume an agent (your finished lab)](lab.ts) | ~60 min | API key | topic 3 below |
-| 2 | [Workflow or agent? Let the data decide (optional)](labs/02-pick-architecture.ts) | ~15 min | nothing (offline) | topic 1 below |
-| 3 | [Put a long-running agent on a context diet (optional)](labs/03-context-diet.ts) | ~20 min | nothing (offline) | topic 4 below |
+## Topics at a glance
+
+| # | Topic | The exam question it answers |
+|---|---|---|
+| 1 | Workflow vs agent | When is a fixed workflow better than an agent? |
+| 2 | Multi-agent orchestration | When should work be split across agents, and what can go wrong? |
+| 3 | Durable execution | How do you resume a crashed run without repeating side effects? |
+| 4 | Context and memory | What do you shrink, and how, when the conversation gets huge? |
 
 Each topic is explained here in a few lines; 📖 links are optional deeper reading. Unknown word? [../glossary.md](../glossary.md). Needs the basics (agent loop, tool use, context window) from [00-foundations](../00-foundations/README.md).
 
 ---
 
-**Reference topics.** Open one only when a lab sends you here.
+**Topics.** Read them in order.
 
 ## 1. Workflow vs agent: which to build
 
@@ -45,7 +49,7 @@ Each topic is explained here in a few lines; 📖 links are optional deeper read
 
 **How to decide**
 - Start with the simplest thing: single call → workflow → agent. Go agentic only when cost/quality *data* show fixed paths fail.
-- Move *back* to a workflow when data show most tasks follow one path (Lab 2 does exactly this).
+- Move *back* to a workflow when data show most tasks follow one path.
 - The decision is made **per kind of task**, from averages in your logs. At runtime a cheap *classifier* step labels each incoming task, then routes it. A wrong label sends a hard task down the rigid path.
 - Standardize: one harness/framework per team and reusable patterns, not a new stack per project.
 
@@ -111,7 +115,7 @@ Four tools, each for a different cause:
 
 **Common confusion**
 - Compaction vs context editing: compaction *summarizes* (you keep the gist of everything); context editing *clears* specific stale items (you keep the structure but lose their content).
-- Deleting messages by hand is the tempting wrong answer: it can orphan a `tool_use`/`tool_result` pair and it invalidates the cache (Lab 3).
+- Deleting messages by hand is the tempting wrong answer: it can orphan a `tool_use`/`tool_result` pair and it invalidates the cache.
 
 📖 https://platform.claude.com/docs/en/build-with-claude/compaction · https://platform.claude.com/docs/en/build-with-claude/context-editing · https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool · https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool · https://platform.claude.com/docs/en/build-with-claude/context-windows
 
@@ -146,3 +150,14 @@ A. Delete the first half of the messages. B. Tool search for the catalog plus co
 **Q2: B.** Checkpoint + idempotency solves both lost progress and duplicate side effects. A/C/D don't touch either problem.
 **Q3: B.** Targets both causes (tool catalog and stale outputs). A can break tool pairing and the cache; C barely helps; D doesn't fix cost and just postpones the problem.
 </details>
+
+## Topic checks
+
+Each topic has a short page with 3 questions in [topics/](topics/). Answers:
+
+| Topic | Page | Answers |
+|---|---|---|
+| 1 | [Workflow vs agent](topics/01-workflow-vs-agent.md) | 1-C, 2-A, 3-D |
+| 2 | [Multi-agent orchestration](topics/02-multi-agent-orchestration.md) | 1-B, 2-D, 3-A |
+| 3 | [Durable execution](topics/03-durable-execution.md) | 1-D, 2-C, 3-B |
+| 4 | [Context and memory](topics/04-context-and-memory.md) | 1-A, 2-B, 3-C |

@@ -2,7 +2,7 @@
 
 Exam style: scenario, one best answer, plausible distractors. Answer before opening each answer. Aim for 6/8.
 
-## Lab 01 · Prompt caching
+## Prompt caching (topic 2)
 
 **Q1.** Cache hit rate fell from 90% to 0 after a release personalized a 5,000-token system prompt by adding the current timestamp and user name on its first line. You still need the personalization. What is the best fix?  
 A. Add a second `cache_control` breakpoint right after the timestamp line.  
@@ -26,7 +26,7 @@ D. Add another cache breakpoint.
 **C.** Entries expire between calls. A is a different discount model, B and D don't affect expiry.
 </details>
 
-## Lab 02 · Cost model
+## Cost model (topics 1-3)
 
 **Q3.** A workload has a small (300-token) static input and very long outputs. Which lever is likely to matter LEAST?  
 A. Caching the static input.  
@@ -50,7 +50,7 @@ D. A weekly relabeling of an archive with a 24-hour tolerance.
 **B and D.** Batch is asynchronous and cheaper, so it's for work that can wait. A needs real-time answers, and C needs each response before the next step.
 </details>
 
-## Lab 03 · Latency budget
+## Latency budget (topic 4)
 
 **Q5.** Users complain the app feels frozen. The full answer arrives in 8 s, within the 10 s target, but nothing appears on screen until it is complete. What is the best fix?  
 A. Switch to a smaller model to cut the total time.  
@@ -74,7 +74,7 @@ D. Use a smaller model for each step.
 **A.** Parallel execution removes serial waiting. Streaming improves time to first token, not the sum of tool times; C and D don't remove the serial dependency.
 </details>
 
-## Lab 04 · Tenant budget
+## Tenant budget (topic 3)
 
 **Q7.** A tenant exceeded its monthly budget by 40× before anyone noticed. Which control prevents a repeat?  
 A. Alerts at 80% and 100% of budget.  

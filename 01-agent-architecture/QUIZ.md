@@ -1,8 +1,8 @@
 # Quiz · 01 Agent architecture (6 questions, ~10 min)
 
-Exam style: scenario, one best answer, plausible distractors. Answer before opening each answer. Aim for 5/6. Missed one? Redo the lab it names, then the README topic.
+Exam style: scenario, one best answer, plausible distractors. Answer before opening each answer. Aim for 5/6. Missed one? Reread the topic in the heading in brackets.
 
-## Lab 01 · Checkpoint & resume
+## Checkpoint & resume (topic 3)
 
 **Q1.** A long-running agent sends customer emails. It can crash at any moment, including right after the email API call succeeds but before the checkpoint is written. Which design prevents a duplicate email on resume?  
 A. Checkpoint after every model call, including before tools run.  
@@ -26,7 +26,7 @@ D. Increase `max_tokens` on the resumed call.
 **C.** A `tool_use` must be followed by its `tool_result`. A and D don't fix an invalid history; B loses the model's intent and may repeat or skip work.
 </details>
 
-## Lab 02 · Pick the architecture
+## Pick the architecture (topic 1)
 
 **Q3.** Production data for a support bot: 90% of tasks follow the same three steps with equal quality, and the fully agentic version costs 4× a fixed workflow. About 5% of tasks are unusual, and a fixed workflow succeeds on only half of them. What should the team do?  
 A. Keep everything agentic: flexibility is worth the cost.  
@@ -50,7 +50,7 @@ D. Users like the conversational tone.
 **A and B.** Both show flexibility isn't being used. C suggests a general quality problem, not a fixed path, and D isn't evidence about cost or quality.
 </details>
 
-## Lab 03 · Context diet
+## Context diet (topic 4)
 
 **Q5.** An agent is near its context limit because of many large, old tool results. Which approach reduces context while keeping the conversation valid?  
 A. Delete the oldest half of the messages.  

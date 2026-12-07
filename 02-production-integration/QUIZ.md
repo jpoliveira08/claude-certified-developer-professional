@@ -2,7 +2,7 @@
 
 Biggest domain (20%). Exam style: scenario, one best answer, plausible distractors. Answer before opening each answer. Aim for 9/12.
 
-## Lab 01 · Classify failures
+## Classify failures (topic 1)
 
 **Q1.** A fallback path retries every failed request against a second model. Traces show a cluster where the model declined to answer (`stop_reason: refusal`) and the retry produced the same refusal at double the cost. What is the best change?  
 A. Add more retries before falling back.  
@@ -26,7 +26,7 @@ D. HTTP 529 overloaded.
 **B and D.** Both are transient. A means your request is wrong, so retrying can't fix it, and a refusal needs safety handling.
 </details>
 
-## Lab 02 · Retry storm
+## Retry storm (topic 1)
 
 **Q3.** After a short outage, 5,000 clients retry at exactly 1 s, 2 s, 4 s, 8 s. Each wave knocks the service over again. What is the most direct fix?  
 A. Use a longer fixed delay.  
@@ -50,7 +50,7 @@ D. Queue work and apply backpressure to producers.
 **B and D.** The server knows when it can accept again, and backpressure stops producers from outrunning you. A and C increase pressure.
 </details>
 
-## Lab 03 · Fallback parity
+## Fallback parity (topic 1)
 
 **Q5.** The primary platform is down. The fallback platform doesn't support a beta feature that 10% of your requests rely on. What should have been done beforehand?  
 A. Remove the beta feature from the product.  
@@ -74,7 +74,7 @@ D. Different stop conditions need different handling: a refusal or an over-long 
 **D.** Fallback fits transient availability problems; refusals and context overflow need their own paths.
 </details>
 
-## Lab 04 · Tenant quota
+## Tenant quota (topic 2)
 
 **Q7.** One customer's burst causes rate-limit errors for all other customers sharing your Claude capacity. Which design fixes the noisy-neighbor problem?  
 A. A larger global retry count.  
@@ -98,7 +98,7 @@ D. 60
 **C.** The bucket refills only up to its capacity (10), so the burst is capped at 10 and the rest are rejected until it refills.
 </details>
 
-## Lab 05 · RAG stage diagnosis
+## RAG stage diagnosis (topic 5)
 
 **Q9.** A RAG assistant answers wrongly. Logs show the right document was retrieved in the top-5, but the reranker pushed it out of the top-3 given to the model. Where do you fix it?  
 A. Rewrite the generation prompt.  
@@ -122,7 +122,7 @@ D. Cite fewer sources to reduce clutter.
 **B.** Citations plus an uncertainty declaration are the grounding practice. More chunks (A) can't help if the answer isn't in the corpus.
 </details>
 
-## Lab 06 · Canary rollout
+## Canary rollout (topic 4)
 
 **Q11.** A canary has handled 8 requests with 2 errors, and the script rolls back. What is the flaw?  
 A. Nothing: 25% errors is clearly too high.  

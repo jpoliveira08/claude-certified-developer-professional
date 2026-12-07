@@ -1,21 +1,22 @@
 # 02 · Production Integration, Reliability, and Knowledge Grounding (20%, Days 6-8, ~4.5 h)
 
-> **Lab-first.** Do the labs in order. Each is a small, self-contained scenario. Try it before reading anything; open a topic below only when you're stuck (each lab names which one). Afterwards compare with [labs/ANSWERS.md](labs/ANSWERS.md). When the labs are done, take the **[quiz](QUIZ.md)** (12 exam-style questions) to check what stuck.
+> **Read, then quiz.** Read the topics in order. Each is explained in a few lines; 📖 links are optional deeper reading. When you're done, take the **[quiz](QUIZ.md)** (12 exam-style questions) to check what stuck.
 
-| # | Lab | Time | Needs | Stuck? open |
-|---|---|---|---|---|
-| 1 | [Classify failures before retrying](labs/01-classify-failures.ts) | ~20 min | nothing (offline) | topic 1 below |
-| 2 | [The retry storm (backoff + jitter)](labs/02-retry-storm.ts) | ~20 min | nothing (offline) | topics 1-2 below |
-| 3 | [Failover that doesn't silently break features](labs/03-fallback-parity.ts) | ~20 min | nothing (offline) | topic 1 below |
-| 4 | [One noisy tenant must not starve everyone else](labs/04-tenant-quota.ts) | ~20 min | nothing (offline) | topic 2 below |
-| 5 | [Which stage of the RAG pipeline failed?](labs/05-rag-stage-diagnosis.ts) | ~20 min | nothing (offline) | topic 5 below |
-| 6 | [Roll out a prompt change without betting the company](labs/06-canary-rollout.ts) | ~20 min | nothing (offline) | topic 4 below |
+## Topics at a glance
+
+| # | Topic | The exam question it answers |
+|---|---|---|
+| 1 | Reliability: classify the failure before reacting | Retry, don't retry, or degrade? |
+| 2 | Scale and throughput | Which limit is the bottleneck, and how do you stop one tenant starving the rest? |
+| 3 | Production MCP | How do you run remote tools safely and version them? |
+| 4 | Change management: models and prompts | How do you ship a model or prompt change safely? |
+| 5 | Retrieval (RAG) and grounding | Which stage of the pipeline failed? |
 
 Biggest domain. Each topic is explained here; 📖 links are optional deeper reading. Unknown word? [../glossary.md](../glossary.md).
 
 ---
 
-**Reference topics.** Open one only when a lab sends you here.
+**Topics.** Read them in order.
 
 ## 1. Reliability: classify the failure before reacting
 
@@ -102,3 +103,15 @@ A. Fail over blindly. B. Check feature parity ahead of time and design a degrade
 **Q3: B.** Versioning + eval gate + canary + rollback is the standard change-management loop.
 **Q4: B.** Parity must be verified before the outage; design the degraded path in advance.
 </details>
+
+## Topic checks
+
+Each topic has a short page with 3 questions in [topics/](topics/). Answers:
+
+| Topic | Page | Answers |
+|---|---|---|
+| 1 | [Classify failures](topics/01-classify-failures.md) | 1-B, 2-D, 3-A |
+| 2 | [Scale and throughput](topics/02-scale-throughput.md) | 1-C, 2-A, 3-D |
+| 3 | [Production MCP](topics/03-production-mcp.md) | 1-D, 2-B, 3-C |
+| 4 | [Change management](topics/04-change-management.md) | 1-A, 2-C, 3-B |
+| 5 | [RAG and grounding](topics/05-rag-grounding.md) | 1-C, 2-B, 3-D |

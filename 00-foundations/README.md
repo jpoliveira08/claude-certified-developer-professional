@@ -22,7 +22,7 @@ Order matters: each topic builds on the one above it.
 - **Topics 1-4 = talking to the model**
   - 1 picks *how* you call it, 2 makes the first call, 3 explains why you resend history, 4 explains how that history gets too big.
 - **Topics 5-6 = the agent loop**
-  - 5 adds tools and the loop; 6 is the signal (`stop_reason`) the loop reads. This is what the **lab** builds.
+  - 5 adds tools and the loop; 6 is the signal (`stop_reason`) the loop reads. The **Try it yourself** task at the end builds this loop by hand.
 - **Topics 7-10 = shaping the call**
   - Streaming (feel), prompting (content), structured output (format), thinking/temperature (reasoning and randomness).
 - **Topics 11-14 = the ecosystem**
@@ -121,7 +121,7 @@ const res = await client.messages.create({
 **Why it matters**: long-running agents fill the window up, and Domain 1 is largely about what to do then (compaction, memory, etc.).
 
 **Small example**
-- A 12-round research agent where each tool result is ~3000 tokens sends ~38,000 tokens of history on the last call. Every earlier round was paid for again. (Lab 3 of folder 01 shrinks exactly this.)
+- A 12-round research agent where each tool result is ~3000 tokens sends ~38,000 tokens of history on the last call. Every earlier round was paid for again. (Folder 01, topic 4, shrinks exactly this.)
 
 **Common confusion**
 - The window counts input *and* output together. A huge prompt leaves little room for the reply.
@@ -142,7 +142,7 @@ const res = await client.messages.create({
 4. You send back a `tool_result` block with the same `tool_use_id`.
 5. Claude continues, maybe asking for more tools. Repeat until it answers.
 
-**Small example** (this is what the lab does)
+**Small example** (the loop by hand)
 - You send: "Where is my order A-1001?" plus the `get_order_status` tool.
 - Claude replies with a `tool_use` block (`order_id: 'A-1001'`) and `stop_reason: "tool_use"`.
 - Your code looks up the order and finds `'shipped'`. You send back a `tool_result` with `'shipped'`.
@@ -297,7 +297,7 @@ const res = await client.messages.create({
 **When you'd care**: you want a ready agent loop but want it running in *your* infrastructure (vs. Managed Agents, hosted by Anthropic).
 
 **Common confusion**
-- It is the topic 5 loop, already written for you. The lab builds the same loop by hand so you know what the SDK does under the hood.
+- It is the topic 5 loop, already written for you. Building the loop by hand (the task at the end of this module) shows what the SDK does under the hood.
 
 📖 https://code.claude.com/docs/en/agent-sdk/overview · https://code.claude.com/docs/en/agent-sdk/quickstart
 
@@ -317,16 +317,19 @@ const res = await client.messages.create({
 
 ---
 
-## Lab (45 min): [lab.ts](lab.ts)
+## Try it yourself (45 min, optional)
 
-Build the smallest agent loop by hand (topics 2, 5, 6 in code). Later labs reuse it.
-- The lab file starts with a big comment: big picture, words used, a worked example of one loop turn, what each TODO does, and what a correct run prints.
-- Needs an API key (topic 2). Cost is a few cents at most.
-Run: `node --env-file=.env 00-foundations/lab.ts`
+Build the smallest agent loop by hand (topics 2, 5, 6 in code):
+- Call `client.messages.create` with one tool, `get_order_status`.
+- When `stop_reason` is `tool_use`, run the tool, send back a `tool_result` with the same id, and call again.
+- Stop on `end_turn`, and cap the loop at 5 turns.
+- Use a fake lookup that returns `shipped`. For "Where is my order A-1001?" the final answer should say the order has shipped.
+- Needs an API key (topic 2). Use `claude-haiku-5-5`, the cheap model. Cost is a few cents at most.
+- Run it with `node --env-file=.env your-file.ts`.
 
 ## Quiz
 
-After the lab, take the **[quiz](QUIZ.md)** (3 exam-style questions).
+Then take the **[quiz](QUIZ.md)** (3 exam-style questions).
 
 ## Check yourself (answers below)
 
@@ -346,3 +349,24 @@ After the lab, take the **[quiz](QUIZ.md)** (3 exam-style questions).
 3. Where the loop runs (your process vs Anthropic-hosted sandbox) and who manages sessions/infrastructure (you vs Anthropic).
 4. No. Streaming improves time-to-first-token, not total time.
 </details>
+
+## Topic checks
+
+Each topic has a short page with 3 questions in [topics/](topics/). Answers (letter per question):
+
+| Topic | Page | Answers |
+|---|---|---|
+| 1 | [What Claude is](topics/01-what-claude-is.md) | 1-A, 2-B, 3-C |
+| 2 | [Your first call](topics/02-first-call.md) | 1-B, 2-C, 3-D |
+| 3 | [Stateless API](topics/03-stateless-api.md) | 1-C, 2-D, 3-A |
+| 4 | [Tokens and context window](topics/04-tokens-context-window.md) | 1-D, 2-A, 3-B |
+| 5 | [Tool use and the agent loop](topics/05-tool-use-agent-loop.md) | 1-A, 2-B, 3-C |
+| 6 | [Stop reasons](topics/06-stop-reasons.md) | 1-B, 2-C, 3-D |
+| 7 | [Streaming](topics/07-streaming.md) | 1-C, 2-D, 3-A |
+| 8 | [Prompting basics](topics/08-prompting-basics.md) | 1-D, 2-A, 3-B |
+| 9 | [Structured outputs](topics/09-structured-outputs.md) | 1-A, 2-B, 3-C |
+| 10 | [Thinking, effort, temperature](topics/10-thinking-effort-temperature.md) | 1-B, 2-C, 3-D |
+| 11 | [MCP](topics/11-mcp.md) | 1-C, 2-D, 3-A |
+| 12 | [Claude Code](topics/12-claude-code.md) | 1-D, 2-A, 3-B |
+| 13 | [Agent SDK](topics/13-agent-sdk.md) | 1-A, 2-B, 3-C |
+| 14 | [Cloud platforms](topics/14-cloud-platforms.md) | 1-B, 2-C, 3-D |

@@ -1,20 +1,24 @@
 # 03 · Observability and Production Monitoring (12%, Day 9, ~1.5 h)
 
-> **Lab-first.** Do the labs in order. Each is a small, self-contained scenario. Try it before reading anything; open a topic below only when you're stuck (each lab names which one). Afterwards compare with [labs/ANSWERS.md](labs/ANSWERS.md). When the labs are done, take the **[quiz](QUIZ.md)** (10 exam-style questions) to check what stuck.
+> **Read, then quiz.** Read the topics in order. Each is explained in a few lines; 📖 links are optional deeper reading. When you're done, take the **[quiz](QUIZ.md)** (10 exam-style questions) to check what stuck.
 
-| # | Lab | Time | Needs | Stuck? open |
-|---|---|---|---|---|
-| 1 | [Instrument an API call (one JSON line per call)](labs/01-instrument.ts) | ~30 min | API key | topics 1-2 below |
-| 2 | [SLIs and failure cohorts from the log](labs/02-aggregate.ts) | ~30 min | nothing (offline) | topics 3, 7 below |
-| 3 | [Cost doubled overnight: find the broken cache](labs/03-cache-miss-hunt.ts) | ~20 min | nothing (offline) | topic 4 below |
-| 4 | [Debuggable logs under zero data retention](labs/04-privacy-redactor.ts) | ~20 min | nothing (offline) | topic 6 below |
-| 5 | [Which traces do you keep?](labs/05-sampling.ts) | ~15 min | nothing (offline) | topic 7 below |
+## Topics at a glance
+
+| # | Topic | The exam question it answers |
+|---|---|---|
+| 1 | Traces and spans | What happened in each step of one request? |
+| 2 | Metrics and logs per call | What do you record for every call? |
+| 3 | SLIs, SLOs, alerting | When should an alert fire? |
+| 4 | Cache performance | Why did the bill double? |
+| 5 | Quality drift | Did quality change silently? |
+| 6 | Privacy and zero data retention | What may telemetry capture under ZDR? |
+| 7 | Trace analysis at scale | How do you find a pattern across millions of traces? |
 
 Each topic is explained here; 📖 links are optional. Unknown word? [../glossary.md](../glossary.md). **Observability** = being able to tell what your system is doing from the data it emits.
 
 ---
 
-**Reference topics.** Open one only when a lab sends you here.
+**Topics.** Read them in order.
 
 ## 1. Traces and spans
 
@@ -79,3 +83,17 @@ A. Dismiss as noise. B. Aggregate across traces (cohorts by tenant/tool/model, p
 **Q2: B.** Metadata is enough to diagnose most issues and respects ZDR.
 **Q3: B.** Tail problems and cohorts are invisible in medians and single traces.
 </details>
+
+## Topic checks
+
+Each topic has a short page with 3 questions in [topics/](topics/). Answers:
+
+| Topic | Page | Answers |
+|---|---|---|
+| 1 | [Traces and spans](topics/01-traces-and-spans.md) | 1-C, 2-A, 3-D |
+| 2 | [Metrics and logs](topics/02-metrics-and-logs.md) | 1-B, 2-D, 3-A |
+| 3 | [SLIs, SLOs, alerting](topics/03-slos-and-alerting.md) | 1-D, 2-B, 3-C |
+| 4 | [Cache performance](topics/04-cache-performance.md) | 1-A, 2-C, 3-B |
+| 5 | [Quality drift](topics/05-quality-drift.md) | 1-C, 2-D, 3-A |
+| 6 | [Privacy and ZDR](topics/06-privacy-zdr.md) | 1-A, 2-B, 3-D |
+| 7 | [Trace analysis at scale](topics/07-trace-analysis-at-scale.md) | 1-A, 2-C, 3-B |

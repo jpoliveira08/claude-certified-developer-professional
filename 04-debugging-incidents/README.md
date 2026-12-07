@@ -1,6 +1,6 @@
 # 04 · Advanced Debugging and Incident Response (10%, Day 10, ~1.5 h)
 
-> **Lab-first.** Do the labs in order. Each is a small, self-contained scenario. Try it before reading anything; open a topic below only when you're stuck (each lab names which one). Afterwards compare with [labs/ANSWERS.md](labs/ANSWERS.md). When the labs are done, take the **[quiz](QUIZ.md)** (7 exam-style questions) to check what stuck.
+> **Read, then quiz.** Read the topics in order. Each is explained in a few lines; 📖 links are optional deeper reading. When you're done, take the **[quiz](QUIZ.md)** (7 exam-style questions) to check what stuck.
 
 ## Big picture of this module
 
@@ -13,25 +13,26 @@
   - Maybe the policy page was never indexed. Maybe a tool timed out. Maybe your code cut the text. Maybe the model misread it.
   - Each cause needs a different fix, and only one of them is "the model".
 
-## How the labs connect
+## How the topics connect
 
-- **Lab 1 (who broke it)**: look at ONE wrong answer and find which stage caused it → topic 1.
-- **Lab 2 (flaky failure rate)**: the failure is only *sometimes*. Learn to measure a failure rate and tell real from luck → topic 2.
-- **Lab 3 (incident timeline)**: it is happening in production now. Find when it started, what changed, mitigate, and add the alert → topic 3.
+- **Topic 1 (where the problem originates)**: look at ONE wrong answer and find which stage caused it.
+- **Topic 2 (non-deterministic and multi-step failures)**: the failure happens only *sometimes*. Measure a failure rate and tell real from luck.
+- **Topic 3 (incident response)**: it is happening in production now. Find when it started, what changed, mitigate, and add the alert.
 - Order: *one case* (1) → *many cases and probabilities* (2) → *a live incident that uses both* (3).
-- All three labs are offline, use fake seeded data, and start as failing starters you complete.
 
-| # | Lab | Time | Needs | Stuck? open |
-|---|---|---|---|---|
-| 1 | [Four wrong answers, four culprits](labs/01-who-broke-it.ts) | ~25 min | nothing (offline) | topic 1 below |
-| 2 | ['It failed once' proves nothing: measure a rate](labs/02-flaky-failure-rate.ts) | ~20 min | nothing (offline) | topic 2 below |
-| 3 | [Incident: find the change, mitigate, add the alert](labs/03-incident-timeline.ts) | ~25 min | nothing (offline) | topic 3 below |
+## Topics at a glance
+
+| # | Topic | The exam question it answers |
+|---|---|---|
+| 1 | Find where the problem originates | Which stage caused a wrong answer? |
+| 2 | Non-deterministic and multi-step failures | Is this a real problem or bad luck? |
+| 3 | Incident response loop | What do you do first when users are affected? |
 
 Each topic is explained here; 📖 links are optional. Unknown word? [../glossary.md](../glossary.md).
 
 ---
 
-**Reference topics.** Open one only when a lab sends you here.
+**Topics.** Read them in order.
 
 ## 1. Find where the problem originates
 
@@ -52,7 +53,7 @@ Always inspect exactly what the failing component received and returned (the inp
 **Why it matters / when you'd care**
 - Each culprit has a different fix. A prompt rewrite only helps if the model *saw* the right fact and still misused it.
 - Check cheapest evidence first, and in an order where earlier causes explain later symptoms (a failed tool also means missing data).
-- Lab 1's code tests an explicit tool error *first*: a failed tool also leaves data missing, so the tool is the earlier, more specific cause.
+- Check an explicit tool error first: a failed tool also leaves data missing, so the tool is the earlier, more specific cause.
 
 **Example**
 - Wrong answer: "no stated expiry date". The worker's report has the date, but the model's input ends at 200 characters.
@@ -81,7 +82,7 @@ Always inspect exactly what the failing component received and returned (the inp
 
 **Example**
 - Old config 1% failures, new 8%. In 20 runs each, you may see 1 failure for both and think they are equal.
-- In 500 runs each, you see about 5 vs 46, and the gap is clearly real (Lab 2 prints exactly this).
+- In 500 runs each, you see about 5 vs 46, and the gap is clearly real.
 - Rough rule: the smaller the gap and the rarer the failures, the more runs you need (hundreds, sometimes thousands).
 
 **Multi-step failures**
@@ -114,7 +115,7 @@ Always inspect exactly what the failing component received and returned (the inp
 - 13:10 error rate jumps from about 1% to about 8%. The change log shows the model alias moved at 13:05.
   - Triage: the most recent change before the jump is the prime suspect.
   - Mitigate: pin the previous model version. Then investigate with traces and evals.
-  - Close the loop: add a regression eval, and an alert (baseline mean + 3 standard deviations; Lab 3 computes about 1.23%) that would have fired about 5 minutes after the change.
+  - Close the loop: add a regression eval, and an alert (baseline mean + 3 standard deviations; about 1.23% here) that would have fired about 5 minutes after the change.
 
 **Common confusion**
 - Alerting on a 24-hour average hides short incidents: 8% for 30 minutes moves a daily average only from 1% to about 1.15%. Use a short window.
@@ -152,3 +153,13 @@ A. Naming who deployed the change. B. A regression eval case, a new alert that w
 **Q2: B.** Inspect inputs at the failing step; harness truncation is a classic cause.
 **Q3: B.** Testable, automated follow-ups prevent recurrence.
 </details>
+
+## Topic checks
+
+Each topic has a short page with 3 questions in [topics/](topics/). Answers:
+
+| Topic | Page | Answers |
+|---|---|---|
+| 1 | [Find where the problem originates](topics/01-find-the-origin.md) | 1-A, 2-C, 3-D |
+| 2 | [Non-deterministic failures](topics/02-nondeterministic-failures.md) | 1-B, 2-D, 3-A |
+| 3 | [Incident response](topics/03-incident-response.md) | 1-C, 2-A, 3-B |

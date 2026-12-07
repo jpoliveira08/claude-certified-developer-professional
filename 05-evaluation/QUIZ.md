@@ -2,7 +2,7 @@
 
 Exam style: scenario, one best answer, plausible distractors. Answer before opening each answer. Aim for 6/8.
 
-## Lab 01 · Judge bias
+## Judge bias (topic 4)
 
 *Terms: a **pairwise judge** is an AI model shown two answers that says which is better. **Gate** = an automatic rule that blocks a release. **Calibrated** = checked against human labels. **Pinned version** = fixed to one exact model version so it doesn't change silently.*
 
@@ -28,7 +28,7 @@ D. A judge from a different vendor than the candidate model.
 **B and C.** Calibration, and stability of the instrument. A and D can help but neither proves the judge is accurate.
 </details>
 
-## Lab 02 · CI gate
+## CI gate (topic 1)
 
 *Terms: **CI** = the automatic pipeline that runs on every change. **Category** = a group of related test cases. **Overall** = the pass rate across all cases. A drop is measured in percentage points (96% to 84% = 12 points).*
 
@@ -54,7 +54,7 @@ D. Gate on the overall number only.
 **A.** Design for sampling noise. B blocks on noise, C erases the per-slice signal, D reintroduces the problem from Q3.
 </details>
 
-## Lab 03 · Kappa
+## Kappa (topic 4)
 
 *Terms: **raw agreement** = share of cases where judge and human match. **Kappa** = agreement above what luck would give (0 = luck, 1 = perfect). **Recall on bad outputs** = of the outputs that really are bad, the share the judge flags as bad. **Class balance** = how common each label is.*
 
@@ -80,7 +80,7 @@ D. Agreement rate within the largest category.
 **C.** Recall on the bad class is the share of bad outputs the judge catches; the rest ship. A measures over-blocking, B and D are dominated by the common (good) class.
 </details>
 
-## Lab 04 · Saturation
+## Saturation (topic 2)
 
 *Terms: a suite is **saturated** when nearly everything passes every time, so it can't show change. **Few-shot examples** = sample input/output pairs placed inside a prompt to show the model what you want.*
 

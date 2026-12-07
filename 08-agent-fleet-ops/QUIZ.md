@@ -2,7 +2,7 @@
 
 Exam style: scenario, one best answer, plausible distractors. Answer before opening each answer. Aim for 6/8.
 
-## Lab 01 · Task split
+## Task split (topic 1)
 
 *Words:* a **git worktree** is an extra folder of the same repo on its own branch, so each agent edits its own copy. A **merge** brings one branch's changes into another (usually `main`).
 
@@ -30,7 +30,7 @@ D. Run the full test suite on the merged result after each merge.
 **D.** Parallel changes can compose badly without any textual conflict (e.g. one renames a function the other calls). B reviews each diff in isolation, and C affects history, not correctness.
 </details>
 
-## Lab 02 · Shadow review
+## Shadow review (topic 2)
 
 *Words:* **shadow mode** = the reviewer posts comments but blocks nothing, so you can measure it first. **Gate** = make its result required, so a failure blocks the merge. **Calibrate** = tune it until its numbers are good enough. **Precision** = of the AI's comments, the fraction that point at real issues. **Recall** = of the real issues, the fraction the AI found.
 
@@ -56,7 +56,7 @@ D. Reviewing costs too much per PR.
 **C.** Precision is the problem, not recall (90% is good). Gate on precision first; improve before enforcing.
 </details>
 
-## Lab 03 · Unattended limits
+## Unattended limits (topic 3)
 
 *Words:* **unattended** = running with no human watching, e.g. a CI job at night. **Escalation** = handing the problem to a human. **Scoped permissions** = only the access the job needs. A **checkpoint** is saved progress, so a human can continue from where the agent stopped.
 
@@ -82,7 +82,7 @@ D. Nothing; it automatically restarts with a higher limit.
 **C.** An escalation should let a human pick up without redoing the work. B buries the key facts, A omits them, D removes the limit that just worked.
 </details>
 
-## No lab · Organization-wide configuration
+## Organization-wide configuration (topic 4)
 
 *Words:* **MCP servers** are add-on tool servers an agent can connect to. **Managed settings** are admin-set Claude Code settings that users can't override. An **allowlist** names the only items permitted.
 
@@ -97,7 +97,7 @@ D. A network proxy that blocks unapproved domains.
 **A.** Central policy users can't override. B is per repo and editable, C is detective, and D blocks traffic but doesn't control which servers Claude Code is configured to use (e.g. local stdio servers).
 </details>
 
-## Lab 04 · A feedback loop is only as good as its check
+## A feedback loop is only as good as its check (section 5)
 
 **Q8.** An unattended agent fixes a bug and runs the visible test suite, which passes. Its edit special-cased the test input, so the real bug remains. What design fix matters most?  
 A. Add more visible test cases for the agent to pass.  

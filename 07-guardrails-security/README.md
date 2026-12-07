@@ -1,15 +1,16 @@
 # 07 · Runtime Guardrails and Production Security (11%, Days 13-14, ~3 h)
 
-> **Lab-first.** Do the labs in order. Each is a small, self-contained scenario. Try it before reading anything; open a topic below only when you're stuck (each lab names which one). Afterwards compare with [labs/ANSWERS.md](labs/ANSWERS.md). When the labs are done, take the **[quiz](QUIZ.md)** (11 exam-style questions) to check what stuck.
+> **Read, then quiz.** Read the topics in order. Each is explained in a few lines; 📖 links are optional deeper reading. When you're done, take the **[quiz](QUIZ.md)** (11 exam-style questions) to check what stuck.
 
-| # | Lab | Time | Needs | Stuck? open |
-|---|---|---|---|---|
-| 1 | [Deterministic guards (the exam guide's sample 3)](labs/01-guard-functions.ts) | ~20 min | nothing (offline) | topics 2-3 below |
-| 2 | [The image that steals your data (output filter)](labs/02-exfil-output-filter.ts) | ~20 min | nothing (offline) | topics 2-3 below |
-| 3 | [Audit your agents for the lethal trifecta](labs/03-trifecta-audit.ts) | ~15 min | nothing (offline) | topic 2 below |
-| 4 | [A policy that runs before every tool call](labs/04-tool-policy.ts) | ~25 min | nothing (offline) | topic 3 below |
-| 5 | [One classifier, two thresholds (FP vs FN)](labs/05-fp-fn-tuning.ts) | ~20 min | nothing (offline) | topic 3 below |
-| 6 | [Permission modes: what runs without asking](labs/06-permission-modes.ts) | ~20 min | nothing (offline) | topic 4 below |
+## Topics at a glance
+
+| # | Topic | The exam question it answers |
+|---|---|---|
+| 1 | Prompt injection | How can text inside a ticket control the agent? |
+| 2 | The lethal trifecta and related threats | Which legs of the trifecta are present? |
+| 3 | Layered guardrails | Where should each rule be enforced? |
+| 4 | Identity, secrets, audit | Which identity and credentials does each agent get? |
+| 5 | Red-teaming | How do you test attacks repeatably? |
 
 Each topic is explained here; 📖 links are optional. Unknown word? [../glossary.md](../glossary.md).
 
@@ -17,7 +18,7 @@ Each topic is explained here; 📖 links are optional. Unknown word? [../glossar
 
 ---
 
-**Reference topics.** Open one only when a lab sends you here.
+**Topics.** Read them in order.
 
 ## 1. Prompt injection
 
@@ -92,3 +93,15 @@ A. Run on the production server with read-only prompts. B. Run in a sandbox with
 **Q3: B.** Balanced tuning; deterministic gates stay for high-risk actions.
 **Q4: B.** Sandbox + approval gate is enforcement; C is a request, D only detects.
 </details>
+
+## Topic checks
+
+Each topic has a short page with 3 questions in [topics/](topics/). Answers:
+
+| Topic | Page | Answers |
+|---|---|---|
+| 1 | [Prompt injection](topics/01-prompt-injection.md) | 1-B, 2-D, 3-A |
+| 2 | [The lethal trifecta](topics/02-lethal-trifecta.md) | 1-C, 2-A, 3-D |
+| 3 | [Layered guardrails](topics/03-layered-guardrails.md) | 1-A, 2-B, 3-C |
+| 4 | [Identity, secrets, audit](topics/04-identity-secrets-audit.md) | 1-B, 2-D, 3-C |
+| 5 | [Red-teaming](topics/05-red-teaming.md) | 1-D, 2-A, 3-B |

@@ -2,7 +2,7 @@
 
 Exam style: scenario, one best answer, plausible distractors. Answer before opening each answer. Aim for 8/10.
 
-## Lab 01 · Instrument
+## Instrument (topics 1-2)
 
 **Q1.** During a 429 rate-limit storm your dashboard still shows healthy latency, cost and error rate. The telemetry wrapper only records calls that return a response. Which change fixes the monitoring gap?  
 A. Add retries with exponential backoff so the 429s stop reaching users.  
@@ -26,7 +26,7 @@ D. Token usage per request, attributed to the run.
 **A.** Spans attribute time to individual steps. B aggregates across requests, C only has one timestamp per request, D explains cost, not time.
 </details>
 
-## Lab 02 · Aggregate
+## Aggregate (topics 3 and 7)
 
 **Q3.** p50 latency is 1.2 s but p95 is 10 s. The slow requests all come from the same feature. The team proposes actions. Which is best?  
 A. Scale up capacity for every feature, since the tail suggests load.  
@@ -50,7 +50,7 @@ D. A correct but terse answer the user did not reply to.
 **A.** The user got no usable result despite a 200. B and C met the objective, and D has no evidence of failure.
 </details>
 
-## Lab 03 · Cache-miss hunt
+## Cache-miss hunt (topic 4)
 
 **Q5.** Cost doubled, traffic is flat, and cache-read tokens dropped to about zero right after a deploy. Some days earlier the model alias had also moved to a newer version. What do you check first?  
 A. Whether rate limits caused retries that were billed twice.  
@@ -74,7 +74,7 @@ D. Use the longer cache lifetime option, or keep requests closer together than t
 **D.** The entry expires between requests. A is already satisfied (the prefix is identical), B doesn't extend lifetime, and C: the prefix is already long enough to be cached.
 </details>
 
-## Lab 04 · Privacy redactor
+## Privacy redactor (topic 6)
 
 **Q7.** A zero-data-retention (ZDR) customer needs debuggable telemetry. Which logging design is compliant?  
 A. Store prompts hashed with SHA-256 and replies in full.  
@@ -98,7 +98,7 @@ D. Capture content only in the development environment.
 **C.** Privacy by default with deliberate, time-boxed exceptions. A stores everything, B captures tenants who never agreed, D doesn't help production incidents.
 </details>
 
-## Lab 05 · Sampling
+## Sampling (topic 7)
 
 **Q9.** You can store only 1% of traces and about 1% of requests fail. Which sampling policy lets you debug failures?  
 A. Keep every error and slow trace plus a small random sample of healthy ones.  

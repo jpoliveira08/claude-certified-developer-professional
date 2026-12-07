@@ -1,6 +1,6 @@
 # 05 · Evaluation Engineering and Quality Assurance (12%, Day 11, ~1.5 h)
 
-> **Lab-first.** Do the labs in order. Each is a small, self-contained scenario. Try it before reading anything; open a topic below only when you're stuck (each lab names which one). Afterwards compare with [labs/ANSWERS.md](labs/ANSWERS.md). When the labs are done, take the **[quiz](QUIZ.md)** (8 exam-style questions) to check what stuck.
+> **Read, then quiz.** Read the topics in order. Each is explained in a few lines; 📖 links are optional deeper reading. When you're done, take the **[quiz](QUIZ.md)** (8 exam-style questions) to check what stuck.
 
 ## Big picture of this module
 
@@ -13,26 +13,28 @@
 - **Rule of thumb throughout**: a measuring tool must be checked before you trust its readings. Never "fix" a failing check by lowering the bar.
 - **Running example** (used in the topics below): a support chatbot whose prompt changes often. A 100-case test (an **eval**) runs before every release: 25 cases each for refunds, shipping, billing and safety. A **judge** model grades answers that have no single right string.
 
-## How the labs connect
+## How the topics connect
 
-- **Lab 1 (judge bias)**: can an AI grader be trusted? Test it for position bias (it favors "Answer 1") by swapping the order → topic 4.
-- **Lab 2 (CI gate)**: turn test scores into a ship/block decision, and see why the average alone hides a safety regression → topic 1.
-- **Lab 3 (kappa)**: measure how well the judge really agrees with humans once luck is subtracted → topic 4.
-- **Lab 4 (saturation)**: check whether the test suite itself can still detect change → topic 2.
-- Order: *can the grader be trusted?* (1, 3) → *how do scores become a decision?* (2) → *is the test still any good?* (4). Labs 2-4 run offline; only Lab 1 needs an API key.
+- **Topic 4 (LLM-as-judge)**: can an AI grader be trusted? Test it for position bias (it favors "Answer 1") by swapping the order, and calibrate it against human labels.
+- **Topic 1 (offline evaluation)**: turn test scores into a ship/block decision. The average alone can hide a safety regression.
+- **Topic 2 (keeping a suite valid)**: check whether the test suite itself can still detect change.
+- Order: *can the grader be trusted?* (4) → *how do scores become a decision?* (1) → *is the test still any good?* (2).
 
-| # | Lab | Time | Needs | Stuck? open |
-|---|---|---|---|---|
-| 1 | [Is the judge trustworthy? Position bias](labs/01-judge-bias.ts) | ~30 min | API key | topic 4 below |
-| 2 | [The release gate that approved a safety regression](labs/02-ci-gate.ts) | ~20 min | nothing (offline) | topic 1 below |
-| 3 | [87% agreement, but is it any good? (kappa)](labs/03-kappa.ts) | ~20 min | nothing (offline) | topic 4 below |
-| 4 | [An eval suite that always passes](labs/04-saturation.ts) | ~15 min | nothing (offline) | topic 2 below |
+## Topics at a glance
+
+| # | Topic | The exam question it answers |
+|---|---|---|
+| 1 | Offline evaluation systems | Does this change pass the gate, and which category dropped? |
+| 2 | Keeping a suite valid over time | Why does the suite always pass? |
+| 3 | Pick the metric that fits the task | Exact match, judge, or humans? |
+| 4 | LLM-as-judge | Can this AI grader be trusted? |
+| 5 | Online quality measurement | How do you measure on live traffic? |
 
 Each topic is explained here; 📖 links are optional. Unknown word? [../glossary.md](../glossary.md). An **eval** = an automated test for model behavior: run inputs, score outputs.
 
 ---
 
-**Reference topics.** Open one only when a lab sends you here.
+**Topics.** Read them in order.
 
 ## 1. Offline evaluation systems (before release)
 
@@ -46,7 +48,7 @@ Each topic is explained here; 📖 links are optional. Unknown word? [../glossar
 - **Retrieval metrics**: precision/recall@k for the retriever (does it fetch the right documents?). **Groundedness** = is every claim supported by the retrieved sources.
 
 **Why it matters / when you'd care**
-- Without a gate, a prompt tweak can quietly make things worse and you find out from users (Lab 2).
+- Without a gate, a prompt tweak can quietly make things worse and you find out from users.
 
 **Example**
 - Baseline: refunds 96%, shipping 96%, billing 92%, safety 100% (overall 96%). New version: 100, 100, 100, 84 (overall still 96%).
@@ -69,7 +71,7 @@ Each topic is explained here; 📖 links are optional. Unknown word? [../glossar
 **Why it matters / when you'd care**
 - A suite that always passes looks like proof of quality but is just a thermometer stuck at 37°C.
 
-**Example (Lab 4)**
+**Example**
 - 40 items, 6 releases. 34 items passed every time, 2 failed every time, 4 flipped. Only 4 of 40 (10%) can show a change.
 
 **Fixes**
@@ -98,15 +100,15 @@ Each topic is explained here; 📖 links are optional. Unknown word? [../glossar
 - Using a model to grade outputs: cheap and scalable, but it's a *measuring instrument that must be calibrated* (checked against known answers, like a scale against a reference weight).
 
 **Why it matters / when you'd care**
-- If the judge is wrong, every release decision built on it is wrong (Labs 1 and 3).
+- If the judge is wrong, every release decision built on it is wrong (see topic 4).
 
 **Calibration**
 - Compare its verdicts with human labels on a sample; track agreement % and **Cohen's kappa** (agreement beyond chance). Low agreement → it can't gate releases.
-- **Example (Lab 3)**: 100 outputs, 90 good. Raw agreement 87%. A judge that always says "good" gets 90%. Kappa corrects for this: (0.87 - 0.844) / (1 - 0.844) = 0.17 (0.844 is the agreement luck alone gives). Kappa 0 = pure luck, 1 = perfect.
+- **Example**: 100 outputs, 90 good. Raw agreement 87%. A judge that always says "good" gets 90%. Kappa corrects for this: (0.87 - 0.844) / (1 - 0.844) = 0.17 (0.844 is the agreement luck alone gives). Kappa 0 = pure luck, 1 = perfect.
 - Also check **recall on bad outputs** (how many truly bad outputs does it flag?): here 2 of 10 = 20%.
 
 **Biases**
-- **Position bias** (favors first/second answer): Lab 1 swaps the order and counts "flips" (the winning answer changes when the order changes).
+- **Position bias** (favors first/second answer): swap the order and count "flips" (the winning answer changes when the order changes).
 - **Verbosity bias** (favors longer). **Self-preference** (favors outputs from its own model family).
 - Mitigate: swap/randomize order and require consistent verdicts, use a fixed rubric, score criteria separately.
 
@@ -157,3 +159,15 @@ A. LLM judge "quality" score. B. Field-level exact match / F1 against labeled in
 **Q2: B.** Judge drift requires re-calibration; don't gate with an unverified instrument.
 **Q3: B.** Extraction has ground truth; compare directly.
 </details>
+
+## Topic checks
+
+Each topic has a short page with 3 questions in [topics/](topics/). Answers:
+
+| Topic | Page | Answers |
+|---|---|---|
+| 1 | [Offline evaluation](topics/01-offline-evaluation.md) | 1-A, 2-C, 3-D |
+| 2 | [Keeping a suite valid](topics/02-keeping-suite-valid.md) | 1-B, 2-D, 3-A |
+| 3 | [Pick the metric](topics/03-pick-the-metric.md) | 1-C, 2-A, 3-B |
+| 4 | [LLM-as-judge](topics/04-llm-as-judge.md) | 1-D, 2-B, 3-C |
+| 5 | [Online quality](topics/05-online-quality.md) | 1-A, 2-D, 3-B |

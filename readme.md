@@ -1,9 +1,9 @@
 # CCDV-P study plan (Claude Certified Developer – Professional)
 
 Exam facts (from [the exam guide](Claude_Certified_Developer-Professional_Exam_Guide.pdf)): 70 scenario-based multiple-choice questions (60 scored), 120 min, pass = 720/1000, $175, no coding on the exam.
-**The exam tests judgment**: "given this situation, which change is best?" So this repo is **lab-first**: each lab is a small real-world scenario (15-30 min) where you make that judgment call in code, and you read theory only when a lab leaves you stuck.
+**The exam tests judgment**: "given this situation, which change is best?" So this repo is **theory-first**: each folder's README explains the judgment calls, and its QUIZ checks them. The mock labs were removed (git history keeps them).
 
-Assumptions (tell me if wrong): exam on **10 December**, ~1.5 h/day, beginner level, TypeScript labs you run yourself.
+Assumptions (tell me if wrong): exam on **10 December**, ~1.5 h/day, beginner level, TypeScript code you run yourself.
 
 ## Schedule (17 study days + exam day)
 
@@ -21,7 +21,7 @@ Assumptions (tell me if wrong): exam on **10 December**, ~1.5 h/day, beginner le
 | 16-17 | Dec 8-9 | Review: redo wrong questions, reread "Exam traps" in every folder | – |
 | 18 | Dec 10 | **Exam** | |
 
-If you fall behind, cut labs first, never the "Exam traps" and practice questions. Domains 1-3 + 5 + 7 are ~72% of the exam.
+If you fall behind, cut the optional tasks first, never the "Exam traps" and practice questions. Domains 1-3 + 5 + 7 are ~72% of the exam.
 
 **Stuck on a term?** [glossary.md](glossary.md): one-line meaning plus a link for every jargon word used in the folders.
 
@@ -29,14 +29,10 @@ If you fall behind, cut labs first, never the "Exam traps" and practice question
 
 ## How each folder works
 
-1. Open the folder's `README.md` and look at the **lab table at the top**. Skip the rest for now.
-2. Do the labs in order (`labs/NN-name.ts`). Each starts with a SCENARIO, a TASK, and a "done when". Most are **offline** (simulated data, no API key, no cost) and print PASS/FAIL checks; a few call the API.
-3. Stuck? Each lab names the README topic to open. Read just that topic (it's a few lines, with an optional 📖 link).
-4. Finished? Compare with `labs/ANSWERS.md` (solution + the exam takeaway), then answer the labs' "Questions" comments.
-5. Take the folder's **`QUIZ.md`** (2-3 exam-style questions per lab; aim for 75%+, the real pass mark is about 72%). A miss tells you which lab and topic to revisit.
-6. Last: read "Exam traps" and do the extra practice questions in the README.
-
-Time check: Domains 3 and 6 have ~2 h and ~1.6 h of labs, a bit over 1.5 h/day. If you run short, do their last lab on a review day.
+1. Read the folder's `README.md` (theory). Skip "Exam traps" until the end.
+2. Stuck on a term? [glossary.md](glossary.md) has a one-line meaning for each.
+3. Take the folder's **`QUIZ.md`** (2-3 exam-style questions per topic; aim for 75%+, the real pass mark is about 72%). A miss tells you which topic to revisit.
+4. Last: read "Exam traps" and do the extra practice questions in the README.
 
 ## Setup (once)
 
@@ -44,14 +40,12 @@ Time check: Domains 3 and 6 have ~2 h and ~1.6 h of labs, a bit over 1.5 h/day. 
 cd /Users/joao/learning/ccdv
 npm install
 cp .env.example .env      # then paste your key into .env (never commit it)
-# Run a lab (Node 24 runs TypeScript directly):
-node --env-file=.env 00-foundations/lab.ts                      # labs that call the API need the key
-node 02-production-integration/labs/02-retry-storm.ts           # offline labs don't (no --env-file)
+# Node 24 runs TypeScript directly:
 npm run check             # type-check everything
+node --env-file=.env barbershop/server.ts   # runnable agent app, see barbershop/README.md
 ```
 
 Get a key: https://platform.claude.com/docs/en/get-api-key
-All labs default to the cheapest model, so the whole course should cost a few dollars at most.
 
 ## Admin to do now
 
@@ -62,7 +56,7 @@ All labs default to the cheapest model, so the whole course should cost a few do
 ## Progress
 
 - [x] 00 foundations
-- [x] 01 agent architecture (optional extra labs in 01-agent-architecture/labs/)
+- [x] 01 agent architecture
 - [ ] 02 production integration
 - [ ] 03 observability
 - [ ] 04 debugging & incidents

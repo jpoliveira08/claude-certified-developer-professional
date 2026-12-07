@@ -1,6 +1,6 @@
 # 08 · Agent Fleet Operations for Software Delivery (10%, Day 15, ~1.5 h)
 
-> **Lab-first.** Do the labs in order. Each is a small, self-contained scenario. Try it before reading anything; open a topic below only when you're stuck (each lab names which one). Afterwards compare with [labs/ANSWERS.md](labs/ANSWERS.md). When the labs are done, take the **[quiz](QUIZ.md)** (7 exam-style questions) to check what stuck.
+> **Read, then quiz.** Read the topics in order. Each is explained in a few lines; 📖 links are optional deeper reading. When you're done, take the **[quiz](QUIZ.md)** (7 exam-style questions) to check what stuck.
 
 ## Big picture of this module
 
@@ -21,26 +21,29 @@
   - A nightly agent fixes CI failures on its own.
   - The security team sets the rules for all developers' Claude Code.
 
-## How the labs connect
+## How the topics connect
 
-- **Lab 1 (task split)**: split the migration so parallel agents never edit the same file at the same time → topic 1.
-- **Lab 2 (shadow review)**: use numbers to decide when the AI reviewer may block merges → topic 2.
-- **Lab 3 (unattended limits)**: wrap an agent so it can run alone at 3 a.m. without looping or overspending → topic 3.
+- **Topic 1 (parallel agents)**: split the migration so parallel agents never edit the same file at the same time.
+- **Topic 2 (verification and AI review)**: use numbers to decide when the AI reviewer may block merges.
+- **Topic 3 (unattended operation)**: an agent that runs at 3 a.m. needs limits and escalation, so it cannot loop or overspend.
 - Order: *produce the changes safely* (1) → *verify them* (2) → *run it without people watching* (3).
-- Topic 4 (organization-wide configuration) has no lab. It is covered by quiz Q7 and the practice questions.
+- Topic 4 (organization-wide configuration) is covered by the practice questions and the enterprise checklist.
 
-| # | Lab | Time | Needs | Stuck? open |
-|---|---|---|---|---|
-| 1 | [Split a migration so parallel agents don't collide](labs/01-task-split.ts) | ~20 min | nothing (offline) | topic 1 below |
-| 2 | [When may the AI reviewer block merges?](labs/02-shadow-review.ts) | ~20 min | nothing (offline) | topic 2 below |
-| 3 | [An agent that runs at 3 a.m.: limits and escalation](labs/03-unattended-limits.ts) | ~25 min | nothing (offline) | topic 3 below |
-| 4 | [A feedback loop is only as good as its check](labs/04-feedback-loop.ts) | ~20 min | nothing (offline) | section 5 below |
+## Topics at a glance
+
+| # | Topic | The exam question it answers |
+|---|---|---|
+| 1 | Parallel agents for engineering tasks | How do you run many agents without them colliding? |
+| 2 | Verification and AI code review | When may the AI reviewer block merges? |
+| 3 | Unattended and event-driven operation | What limits and escalation does an agent need when nobody is watching? |
+| 4 | Organization-wide configuration | How do you make a rule hold for everyone? |
+| 5 | Steering long sessions and feedback loops | How do you keep a long session on track? |
 
 Running **many coding agents** (Claude Code / Agent SDK) on engineering work, with humans supervising. Each topic is explained here; 📖 links are optional. Unknown word? [../glossary.md](../glossary.md).
 
 ---
 
-**Reference topics.** Open one only when a lab sends you here.
+**Topics.** Read them in order.
 
 ## 1. Parallel agents for engineering tasks
 
@@ -76,7 +79,7 @@ Running **many coding agents** (Claude Code / Agent SDK) on engineering work, wi
 - A new reviewer that is wrong often will block good PRs. Developers then ignore or bypass it.
 - Shadow mode lets you collect the evidence before anyone is affected.
 
-**Example (numbers from Lab 2)**
+**Example (shadow-review numbers)**
 - Week 2: 48 AI comments, 32 real → precision 0.67 (1 comment in 3 is a false alarm), and only 12 PRs. Not ready.
 - Week 10: 180 comments, 174 real → precision 0.97, over 60 PRs. Ready to gate, but recall is 0.75, so humans still review.
 
@@ -95,7 +98,7 @@ Running **many coding agents** (Claude Code / Agent SDK) on engineering work, wi
 - There is no human to press "stop" or to approve a risky command. The controls must be built into the runner.
 - Without them one stuck agent can loop for hours and spend real money.
 
-**Example (Lab 3)**
+**Example (unattended limits)**
 - Limits: 10 steps, $1.00. A looping agent at $0.01 per step is stopped after 10 steps ($0.10) and a human is paged.
 - Without the limit, 4,000 steps would cost $40.
 
@@ -178,3 +181,15 @@ A. Email guidelines. B. Managed settings with an MCP allowlist. C. Each dev edit
 **Q3: B.** Unattended means bounded, observable, and escalatable.
 **Q4: B.** Enforced, centrally managed policy.
 </details>
+
+## Topic checks
+
+Each topic has a short page with 3 questions in [topics/](topics/). Answers:
+
+| Topic | Page | Answers |
+|---|---|---|
+| 1 | [Parallel agents](topics/01-parallel-agents.md) | 1-B, 2-C, 3-D |
+| 2 | [Verification and review](topics/02-verification-and-review.md) | 1-A, 2-B, 3-C |
+| 3 | [Unattended operation](topics/03-unattended-operation.md) | 1-C, 2-D, 3-A |
+| 4 | [Organization configuration](topics/04-org-configuration.md) | 1-B, 2-D, 3-C |
+| 5 | [Long sessions and feedback](topics/05-long-sessions-and-feedback.md) | 1-D, 2-A, 3-B |
