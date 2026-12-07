@@ -9,6 +9,10 @@ Module: [04 Debugging and incidents](../README.md) · Terms: [glossary](../../gl
 - Example: a refund answer says "14 days", but the policy is 30. The worker report has the date, yet the model input stops at 200 characters, so the harness truncated it.
 - Common confusion: "the model hallucinated" often means it had no data and improvised. Log what the model actually received after your code changed it, not only the original inputs.
 
+## In the barbershop
+- Open the trace view in `/obs` and check each step's tool results before you blame the model.
+- The cut-off happens in `historyForModel()` in [agent.ts](../../barbershop/agent.ts): it decides which past messages the model sees.
+
 ## Check yourself
 **Q1.** Customers are told the refund window is 14 days (policy: 30). The trace shows the policy-lookup tool returned a timeout error, and the model then answered from memory. What is the best FIRST action?
 A. Inspect the tool result: the explicit timeout is the earliest, most specific cause of the missing data.

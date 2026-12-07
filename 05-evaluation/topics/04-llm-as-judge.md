@@ -9,6 +9,10 @@ Module: [05 Evaluation](../README.md) · Terms: [glossary](../../glossary.md)
 - Example: 100 outputs, 90 good. Raw agreement is 87%, but a judge that always says "good" would also score 90% by luck. Kappa is 0.17, and recall on bad outputs is 2 of 10 (20%).
 - Common confusion: "use a bigger judge" is not calibration; measuring agreement with human labels is.
 
+## In the barbershop
+- Try **S22 position_bias**: have the judge compare two answers in both orders and count how often the winner flips. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+- Try **S23 kappa_labels**: rate replies thumbs up or down in `/barber`, then measure how often your labels match the judge's. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 **Q1.** In pairwise tests, your judge prefers whichever answer is shown first. When you swap the order, the winner changes in 40 of 100 pairs. What should you do?
 A. Trust the judge: a clear preference for the first answer is a strong signal.

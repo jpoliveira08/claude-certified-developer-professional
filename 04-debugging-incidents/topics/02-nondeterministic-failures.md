@@ -10,6 +10,9 @@ Module: [04 Debugging and incidents](../README.md) · Terms: [glossary](../../gl
 - Example: old config 1% failures, new 8%. At 20 runs each you may see one failure in both and think they are equal; at 500 runs each the gap is clearly real.
 - Common confusion: "0 failures in 20 runs" does not mean "never fails". A 1% failure rate gives 0 failures in 20 runs about 82% of the time.
 
+## In the barbershop
+- Try **S21 flaky_failure_rate**: run the evals with --runs 5, then watch `vague_time_afternoon`, which shows flakiness across runs. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 **Q1.** After a prompt change, your agent failed 1 of 20 runs. A teammate says the change made it worse. What is the best FIRST action?
 A. Revert the prompt now, since one failure proves the change is bad.

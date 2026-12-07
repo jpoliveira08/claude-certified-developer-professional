@@ -9,6 +9,10 @@ Module: [00 Foundations](../README.md) · Terms: [glossary](../../glossary.md)
 - Example: a 12-round research agent where each tool result is about 3,000 tokens sends about 38,000 tokens of history on its last call. Every earlier round is paid for again.
 - Common confusion: the window counts input and output together, so a huge prompt leaves little room for the reply.
 
+## In the barbershop
+- Try **S02 bad_request**: set `inject_error=bad_request` on `/barber`, then send a message. Look for one 400 error and no retry in `/obs`. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+- Try **S07 context_growth**: set `history_limit=4`, send about 10 messages, then repeat with `30`. In `/obs` cost, input tokens per call stay flat with 4 and grow with 30. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 **Q1.** An agent sends 150,000 input tokens to a model with a 200,000-token context window, and asks for a 60,000-token reply. What is the likely problem?
 A. Output tokens are cheap, so the request still fits in budget

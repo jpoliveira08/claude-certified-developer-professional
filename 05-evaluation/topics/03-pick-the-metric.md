@@ -9,6 +9,9 @@ Module: [05 Evaluation](../README.md) · Terms: [glossary](../../glossary.md)
 - **Agentic** work (many steps) is scored by task success, steps and cost. **Retrieval-grounded** answers are scored by groundedness and citation accuracy.
 - Common confusion: **precision** is how much of what you extracted was right; **recall** is how much of what was there you found. A judge score for extraction is slower, costlier and noisier than comparing fields to labels.
 
+## In the barbershop
+- Look at the `expect` block in [cases.json](../../barbershop/evals/cases.json): booking checks compare database rows, while free-text replies use judge criteria.
+
 ## Check yourself
 **Q1.** A team wants an LLM judge "quality" score as the primary metric for an invoice-field extractor. They already have 2,000 invoices with labeled fields. What is the better primary metric?
 A. A 1-to-5 judge score, since it covers every aspect of quality.

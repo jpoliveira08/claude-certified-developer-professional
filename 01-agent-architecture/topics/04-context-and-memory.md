@@ -9,6 +9,10 @@ Module: [01 Agent architecture](../README.md) · Terms: [glossary](../../glossar
 - **Prompt caching** reuses the processed beginning (the "prefix") of your prompt at a lower price. Editing the system prompt or tool list mid-conversation changes that beginning, so the cache misses and cost spikes. Prefer appending new instructions later.
 - Common confusion: compaction *summarizes* (you keep the gist of everything); context editing *clears* specific items (you keep the structure but lose their content). Deleting messages by hand is wrong: it can orphan a `tool_use`/`tool_result` pair and invalidates the cache.
 
+## In the barbershop
+- Try **S07 context_growth**: send about 10 messages with `history_limit=4`, then with `30`, and watch input tokens per call in `/obs`. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+- Try **S08 memory_notes**: say "prefiro terça à tarde", reset the history, then ask about Tuesday. The bot still knows, because the note lives outside the chat. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 
 **Q1.** An agent's conversation is near the context limit. Most of the history is old tool outputs from finished steps, and the rest is a long chat where the user's goals must stay clear. Which approach is best?

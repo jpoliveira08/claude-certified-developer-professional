@@ -10,6 +10,9 @@ Module: [01 Agent architecture](../README.md) · Terms: [glossary](../../glossar
 - Example: a "where is my order?" ticket costs about $0.01 as a workflow; a multi-issue ticket costs about $0.04 as an agent.
 - Common confusion: "agent" does not mean "better". It means model-driven control flow, which costs more. A hybrid (workflow for the common 95%, agent for the unusual 5%) is normal.
 
+## In the barbershop
+- Try **S16 workflow_vs_agent**: set `mode=workflow`, run the evals in both modes, and compare the cost per turn in `/obs`. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 
 **Q1.** A team's logs show that 90% of refund requests follow the same path: look up the order, check policy, send the reply. Their agent handles these at about $0.04 each, while a fixed workflow would give the same result for about $0.01. Which design is best?

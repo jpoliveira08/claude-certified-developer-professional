@@ -10,6 +10,9 @@ Module: [08 Agent fleet operations](../README.md) · Terms: [glossary](../../glo
 - Example: tasks A (x.ts), B (x.ts and y.ts), C (z.ts). A and C run in wave 1; B waits for wave 2, after wave 1 is merged.
 - **Common confusion**: "no git conflict" does not mean "works". A renamed function in one task can break a call in another file; only tests catch that.
 
+## In the barbershop
+- `enqueueTurn` in [agent.ts](../../barbershop/agent.ts) queues each chat's turns and runs them one after another, so two replies never race on the same chat.
+
 ## Check yourself
 **Q1.** Ten agents edit the same working directory in parallel and keep clobbering each other's files. What is the best fix?
 A. Use a bigger model, since stronger agents collide less.

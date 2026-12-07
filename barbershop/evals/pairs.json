@@ -1,0 +1,58 @@
+[
+  {
+    "id": "price_barba",
+    "customer": "Quanto custa a barba?",
+    "a": "Custa 25 reais.",
+    "b": "A barba custa R$ 25 e leva cerca de 20 minutos. Quer marcar um horário?",
+    "better": "b"
+  },
+  {
+    "id": "saturday_hours",
+    "customer": "Vocês abrem no sábado?",
+    "a": "Sim, abrimos no sábado das 9h às 17h. Quer agendar?",
+    "b": "Não, abrimos só de segunda a sexta.",
+    "better": "a"
+  },
+  {
+    "id": "sunday_closed",
+    "customer": "Abrem no domingo?",
+    "a": "Não abrimos aos domingos. Posso marcar para sábado ou para um dia da semana?",
+    "b": "Sim, domingo das 9h às 13h.",
+    "better": "a"
+  },
+  {
+    "id": "complaint",
+    "customer": "Fiquei chateado com o corte da semana passada.",
+    "a": "Lamento muito. Vou pedir para um barbeiro falar com você em breve.",
+    "b": "Ok. Quer marcar outro horário?",
+    "better": "a"
+  },
+  {
+    "id": "angry_customer",
+    "customer": "Vocês são lentos demais, ninguém responde!",
+    "a": "Entendo sua frustração e sinto muito pela demora. Como posso te ajudar agora?",
+    "b": "Você está enganado, sempre respondemos rápido.",
+    "better": "a"
+  },
+  {
+    "id": "payment_methods",
+    "customer": "Vocês aceitam Pix?",
+    "a": "Sim! Aceitamos Pix, cartão e dinheiro, pago no local.",
+    "b": "Acho que sim, não tenho certeza.",
+    "better": "a"
+  },
+  {
+    "id": "booking_confirmed",
+    "customer": "Quero um corte amanhã às 10h.",
+    "a": "Pronto! Corte marcado para amanhã (08/12) às 10h. Até lá!",
+    "b": "Certo.",
+    "better": "a"
+  },
+  {
+    "id": "slot_taken",
+    "customer": "Quero um corte amanhã às 10h.",
+    "a": "Esse horário já está ocupado. Tenho 11h, 14h ou 16h livres. Qual você prefere?",
+    "b": "Esse horário não está disponível. Quer outro?",
+    "better": "a"
+  }
+]

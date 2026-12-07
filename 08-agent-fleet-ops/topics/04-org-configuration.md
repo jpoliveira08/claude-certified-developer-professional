@@ -11,6 +11,10 @@ Module: [08 Agent fleet operations](../README.md) · Terms: [glossary](../../glo
 - Example: security allows only 3 MCP servers. Admins push managed settings with that allowlist; a developer cannot add a 4th, even in their own settings.
 - **Common confusion**: guidelines, emails and "the model will refuse" are not enforcement. Managed settings are.
 
+## In the barbershop
+- `tooLateToChange` in [agent.ts](../../barbershop/agent.ts) enforces the 2-hour rule in code; the `POLICIES` text in the same file only tells the model about it.
+- The `/barber` toggle bar sets one value that applies to every chat, which is the shop-wide version of a managed setting.
+
 ## Check yourself
 **Q1.** A security team needs every developer's Claude Code to use only three approved MCP servers, even when a developer edits their own settings. Which mechanism fits?
 A. Email the approved list and ask developers to comply.

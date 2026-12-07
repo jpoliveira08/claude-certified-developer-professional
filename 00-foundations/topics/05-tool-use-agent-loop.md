@@ -9,6 +9,10 @@ Module: [00 Foundations](../README.md) · Terms: [glossary](../../glossary.md)
 - Example: "Where is my order A-1001?" gets a `tool_use` for `order_id: 'A-1001'`; your code finds `'shipped'`; Claude replies "Your order has shipped".
 - Common confusion: "Claude ran my function." No. Claude only asked, and it sees only the text you send back.
 
+## In the barbershop
+- Try **S11 parallel_tools**: send "quanto custa corte e barba, e tem horário amanhã às 9h pra corte?". Look for several `tool_call` events in one step in `/obs`. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+- Try **S12 tool_description**: set `tool_desc_variant=vague`, then ask to book a slot. Compare the tool choice with `clear`. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 **Q1.** An agent loop keeps running because a tool returns errors on every call. What is the best safeguard?
 A. Cap the number of loop turns so a bug cannot run up costs

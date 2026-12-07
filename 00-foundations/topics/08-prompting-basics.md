@@ -9,6 +9,9 @@ Module: [00 Foundations](../README.md) · Terms: [glossary](../../glossary.md)
 - The **system prompt** holds standing rules and role; the **user message** holds this turn's task. Never put secrets in either.
 - Example: "Summarize this." becomes "Summarize the ticket below in 2 sentences for a support manager. Output plain text.", followed by the ticket inside `<ticket>` tags.
 
+## In the barbershop
+- Read the three `system` blocks built in `runAgentTurn` in [`agent.ts`](../../barbershop/agent.ts): standing rules first, the per-customer block last.
+
 ## Check yourself
 **Q1.** A developer puts a database password in the system prompt "so Claude can use it." What is the best advice?
 A. Keep it in the system prompt, since system prompts are private

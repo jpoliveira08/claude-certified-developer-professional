@@ -55,3 +55,19 @@ export const SHOP = {
 };
 
 export const findService = (id: string): Service | undefined => SHOP.services.find((s) => s.id === id);
+
+// S05 breaker fallback: static FAQ built from SHOP. Sent with no model call while the breaker is open.
+const DAY_SHORT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const hoursText = (d: number): string => {
+  const h = SHOP.hours[d];
+  return `${DAY_SHORT[d]} ${h ? `${h[0]}-${h[1]}` : 'fechado'}`;
+};
+export const FAQ_TEXT = [
+  `${SHOP.name}: perguntas frequentes.`,
+  `Serviços: ${SHOP.services.map((s) => `${s.name} R$ ${s.price} (${s.minutes} min)`).join(', ')}.`,
+  `Horário: ${[1, 2, 3, 4, 5, 6, 0].map(hoursText).join(', ')}.`,
+  'Cancelamento e remarcação: com pelo menos 2h de antecedência.',
+  'Pagamento: Pix, cartão ou dinheiro, no local.',
+  'Estacionamento: rua de trás, sem custo.',
+  'Nosso sistema de agendamento está instável agora. Tente de novo em alguns minutos ou aguarde um barbeiro.',
+].join('\n');

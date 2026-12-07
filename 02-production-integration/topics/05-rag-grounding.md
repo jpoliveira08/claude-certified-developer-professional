@@ -9,6 +9,9 @@ Module: [02 Production integration](../README.md) · Terms: [glossary](../../glo
 - Example: the right document is in the index but ranks 30th, below the top 10 the model sees. The model answers faithfully from those 10, so the fix is retrieval (hybrid search, chunking, reranking), measured as **recall@k** (the share of test questions whose right document appears in the top k).
 - Common confusion: a wrong answer is not always a prompt problem. If the right document never reached the model, no prompt change fixes it.
 
+## In the barbershop
+- Look at `SERVICES_BLOCK` in [agent.ts](../../barbershop/agent.ts): it is the shop data the model is given. Ask about a service the shop does not list, and check whether the bot invents an answer.
+
 ## Check yourself
 **Q1.** Logs show the correct document is in the index and is retrieved, but it ranks 30th, below the top 10 chunks the model receives. The model's answer faithfully follows those 10. Which stage should you fix first?
 

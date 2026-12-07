@@ -8,6 +8,10 @@ Module: [05 Evaluation](../README.md) · Terms: [glossary](../../glossary.md)
 - Example: 40 items over 6 releases. 34 always passed, 2 always failed, 4 flipped. Only 4 of 40 (10%) can show a change.
 - Common confusion: "passes at 99%" is not "great quality"; it may mean "too easy to fail".
 
+## In the barbershop
+- Try **S21 flaky_failure_rate**: run the evals with --runs 5, then watch `vague_time_afternoon` for flakiness. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+- Try **S24 saturated_suite**: run the evals with --runs 3 and look for cases that always pass; they are flagged saturated. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 **Q1.** Your 60-item suite has passed at 100% for five releases, yet users keep reporting wrong answers on topics the suite never covers. What is the best next step?
 A. Celebrate: five perfect releases prove quality is stable.

@@ -9,6 +9,9 @@ Module: [00 Foundations](../README.md) · Terms: [glossary](../../glossary.md)
 - Example: a support bot with a custom loop and its own storage uses the Messages API; a bot where you only configure an agent uses Managed Agents.
 - Common confusion: Agent SDK and Managed Agents both give a ready agent loop. The difference is *where it runs*: your process or Anthropic's infrastructure.
 
+## In the barbershop
+- The barbershop uses the Messages API: `callModel` in [`agent.ts`](../../barbershop/agent.ts) calls it directly, and `runAgentTurn` runs the loop.
+
 ## Check yourself
 **Q1.** A team wants full control over how the loop picks tools and stores its state. Which level fits best?
 A. Messages API, where you write the loop, tools and state

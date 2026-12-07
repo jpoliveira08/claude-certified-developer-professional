@@ -9,6 +9,9 @@ Module: [00 Foundations](../README.md) · Terms: [glossary](../../glossary.md)
 - Example: a backend service calls the SDK from TypeScript to run a coding agent that keeps its sessions.
 - Common confusion: the Agent SDK is the topic 5 loop, already written for you. Building the loop by hand shows what it does under the hood.
 
+## In the barbershop
+- The barbershop does not use the Agent SDK. `runAgentTurn` in [`agent.ts`](../../barbershop/agent.ts) writes the loop by hand, which is what the SDK gives you ready-made.
+
 ## Check yourself
 **Q1.** A team wants a ready agent loop with built-in tools and saved sessions, running in its own infrastructure. Which option fits best?
 A. Agent SDK, which runs inside the team's own program

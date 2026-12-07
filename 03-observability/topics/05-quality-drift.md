@@ -8,6 +8,9 @@ Module: [03 Observability](../README.md) · Terms: [glossary](../../glossary.md)
 - Compare each run's score with the **baseline**: the score you recorded when quality was known to be good.
 - Watch especially after model updates.
 
+## In the barbershop
+- Look at [evals/run.ts](../../barbershop/evals/run.ts): run the same fixed cases before and after a prompt change, and compare the pass rates with your baseline run.
+
 ## Check yourself
 **Q1.** Your provider updated the model version last night. There are no errors, and latency and cost look normal. Users say answers are less accurate. What is the best next step?
 A. Do nothing, because no errors means nothing changed.

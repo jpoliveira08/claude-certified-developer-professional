@@ -8,6 +8,9 @@ Module: [03 Observability](../README.md) · Terms: [glossary](../../glossary.md)
 - Tag each record with model, tenant (the customer or account), feature and prompt version, so you can slice the numbers by them.
 - Use **structured logs**: one JSON event per call, with ids. Then you can ask "all `max_tokens` stops for tenant X" instead of grepping text.
 
+## In the barbershop
+- Look at `logEvent` in [db.ts](../../barbershop/db.ts): each `llm_call` row stores tokens, cost, latency and prompt version, and its payload holds `stop_reason`. That is one structured record per call.
+
 ## Check yourself
 **Q1.** Support asks: "How many requests for tenant X this week ended with `stop_reason` = `max_tokens`?" Today your logs are plain text lines such as "call finished ok". Which change makes this question answerable?
 A. Add more retries, so fewer calls end early.

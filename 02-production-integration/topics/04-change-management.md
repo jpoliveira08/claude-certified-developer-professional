@@ -9,6 +9,9 @@ Module: [02 Production integration](../README.md) · Terms: [glossary](../../glo
 - Example: a prompt at 5% holds its scores, so it moves to 25%. At 25% the scores drop, so you roll back to the previous version at once.
 - Common confusion: a canary is not a launch. The eval gate decides each step, and jumping straight to 100% is the trap.
 
+## In the barbershop
+- Try **S25 online_ab**: set `ab_split=10`, start a burst of about 10 conversations, and compare the handoff rate of variant A and variant B in the `/obs` health numbers. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 **Q1.** A newer model version has better release notes, and your team wants to switch production today. What should happen first?
 

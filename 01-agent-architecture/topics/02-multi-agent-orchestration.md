@@ -10,6 +10,9 @@ Module: [01 Agent architecture](../README.md) · Terms: [glossary](../../glossar
 - **Human-in-the-loop (HITL)**: a human approves before irreversible or high-risk actions, such as paying, deleting or emailing externally.
 - Common confusion: more agents is not automatically better. Each extra agent adds cost and another place for things to go wrong.
 
+## In the barbershop
+- Try **S17 approval_gate**: set `approval_mode=1`, ask to cancel tomorrow's booking, then approve or deny it in the `/barber` Approvals panel. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 
 **Q1.** A single agent handling support tickets is overloaded. The team splits it into a supervisor and three workers. Quality drops: one worker's summary omits a refund amount, and another worker solved a different problem than the customer raised. Which step best finds the cause?

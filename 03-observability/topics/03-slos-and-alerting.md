@@ -8,6 +8,9 @@ Module: [03 Observability](../README.md) · Terms: [glossary](../../glossary.md)
 - **p95** means 95% of requests are faster than this value. Slow tails hide in p95 and p99 and in per-tenant slices, not in the average.
 - Alert on **SLO burn** (how fast you are using up the allowed failures), not on every blip.
 
+## In the barbershop
+- Look at `GET /api/obs/health` in [server.ts](../../barbershop/server.ts): `llm_latency_ms.p95` and `handoff_rate` are the kind of SLI numbers you would set an SLO target on.
+
 ## Check yourself
 **Q1.** Your SLO is "p95 latency under 3 seconds over 30 days". The dashboard average is 1.1 seconds, but tenant Y keeps complaining. Which alert design is best?
 A. Alert when the overall average latency rises above 1.1 seconds.

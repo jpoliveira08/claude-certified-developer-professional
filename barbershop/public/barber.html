@@ -12,9 +12,48 @@
   <button id="adv-1h">+1 h</button>
   <button id="adv-1d">+1 dia</button>
   <button id="adv-7d">+7 dias</button>
-  <label class="toggle"><input type="checkbox" id="cal-fail"> Falha na escrita do calendário</label>
-  <label class="toggle">Latência (ms) <input id="latency" type="number" min="0" step="100" style="width:80px"></label>
-  <label class="toggle">Overload nas próximas N chamadas <input id="overload" type="number" min="0" style="width:60px"></label>
+</div>
+<!-- S01-S26 settings: one control per key in the SCENARIOS.md settings table (data-setting = key) -->
+<div class="bar settings">
+  <fieldset>
+    <legend>Falhas</legend>
+    <label>inject_error <select data-setting="inject_error">
+      <option>none</option><option>auth</option><option>bad_request</option><option>rate_limit</option><option>overloaded</option>
+    </select></label>
+    <label>inject_count <input type="number" min="0" data-setting="inject_count" style="width:60px"></label>
+    <label>overload_next <input type="number" min="0" data-setting="overload_next" style="width:60px"></label>
+    <label><input type="checkbox" data-setting="calendar_fail"> calendar_fail</label>
+    <label>latency_ms <input type="number" min="0" step="100" data-setting="latency_ms" style="width:80px"></label>
+    <label>timeout_ms <input type="number" min="0" step="100" data-setting="timeout_ms" style="width:80px"></label>
+  </fieldset>
+  <fieldset>
+    <legend>Modelo</legend>
+    <label>max_tokens <input type="number" min="1" data-setting="max_tokens" style="width:80px"></label>
+    <label>max_tokens_policy <select data-setting="max_tokens_policy">
+      <option>retry</option><option>send</option>
+    </select></label>
+    <label>history_limit <input type="number" min="0" data-setting="history_limit" style="width:60px"></label>
+    <label>effort <select data-setting="effort">
+      <option>none</option><option>low</option><option>medium</option><option>high</option>
+    </select></label>
+    <label><input type="checkbox" data-setting="streaming"> streaming</label>
+    <label>mode <select data-setting="mode">
+      <option>agent</option><option>workflow</option>
+    </select></label>
+    <label>ab_split <input type="number" min="0" max="100" data-setting="ab_split" style="width:60px"></label>
+  </fieldset>
+  <fieldset>
+    <legend>Ferramentas</legend>
+    <label><input type="checkbox" data-setting="strict_tools"> strict_tools</label>
+    <label>tool_desc_variant <select data-setting="tool_desc_variant">
+      <option>clear</option><option>vague</option>
+    </select></label>
+  </fieldset>
+  <fieldset>
+    <legend>Operação</legend>
+    <label><input type="checkbox" data-setting="approval_mode"> approval_mode</label>
+    <label><input type="checkbox" data-setting="batch_reminders"> batch_reminders</label>
+  </fieldset>
 </div>
 <main>
   <div class="panel">
@@ -33,9 +72,16 @@
       <button>Enviar</button>
     </form>
   </div>
-  <div class="panel">
-    <h4>Agenda (7 dias)</h4>
-    <div id="cal"></div>
+  <div class="col">
+    <div class="panel" style="flex:1;min-height:0">
+      <h4>Agenda (7 dias)</h4>
+      <div id="cal"></div>
+    </div>
+    <!-- S17 approval_gate: agent-requested cancel/reschedule waiting for the barber -->
+    <div class="panel" style="flex:1;min-height:0">
+      <h4>Aprovações</h4>
+      <div id="pending"></div>
+    </div>
   </div>
 </main>
 <script src="/app.js" defer></script>

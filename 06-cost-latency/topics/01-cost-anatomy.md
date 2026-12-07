@@ -9,6 +9,10 @@ Module: [06 Cost and latency](../README.md) · Terms: [glossary](../../glossary.
 - Example (made up): 10,000 requests a day at 1,200 tokens each is 12M tokens a day; split that into input and output before picking a fix.
 - Common confusion: optimizing before measuring. Check your real token breakdown from usage data first, not a guess.
 
+## In the barbershop
+- The cost totals on `/obs` come from `/api/obs/cost` in [server.ts](../../barbershop/server.ts): input, cache, and output tokens are summed on their own.
+- `costOf` in [config.ts](../../barbershop/config.ts) multiplies each token bucket by its own price, so one bucket can drive the bill.
+
 ## Check yourself
 **Q1.** A team wants to cut its monthly API bill. Its app produces long reports (about 3,000 output tokens per call) from short prompts (about 400 input tokens). What should it check first?
 A. Pull its real token mix from usage data to see whether output or input drives cost.

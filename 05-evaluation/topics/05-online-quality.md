@@ -9,6 +9,9 @@ Module: [05 Evaluation](../README.md) · Terms: [glossary](../../glossary.md)
 - Example: a new prompt passed offline, but on 10% of traffic the retry rate rose from 8% to 14%. Roll back, then add those cases to the offline suite.
 - Common confusion: online measurement complements the offline suite; it never replaces it.
 
+## In the barbershop
+- Try **S25 online_ab**: set `ab_split` to 10 on `/barber`, send a burst of about 10 conversations, then compare the handoff rate of variant A and B in `/obs`. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 **Q1.** A new prompt passed every offline gate. On 10% of live traffic (an A/B test), the retry rate rose from 6% to 11%. What is the best action?
 A. Roll back the change and add the failing live cases to the offline suite.

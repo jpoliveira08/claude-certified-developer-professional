@@ -11,6 +11,9 @@ Module: [08 Agent fleet operations](../README.md) · Terms: [glossary](../../glo
 - Example: week 10 had 180 comments, 174 real (precision 0.97) over 60+ PRs. Ready to gate, but recall is 0.75, so humans still review.
 - **Common confusion**: gating is not AI approval, since a human still approves. Gate on precision first: a false alarm blocks work, while a miss changes nothing compared with today.
 
+## In the barbershop
+- The eval cases in [cases.json](../../barbershop/evals/cases.json), run by [run.ts](../../barbershop/evals/run.ts), are the automated check: a broken case shows that a change made things worse.
+
 ## Check yourself
 **Q1.** Your team switches on a new AI reviewer as a required check. In week one, about 1 in 3 of its comments are false alarms, and developers start bypassing it. What should the team have done first?
 A. Run the reviewer in shadow mode, compare its comments with human reviews, and calibrate before it gates merges.

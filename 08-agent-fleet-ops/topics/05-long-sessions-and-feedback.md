@@ -9,6 +9,9 @@ Module: [08 Agent fleet operations](../README.md) · Terms: [glossary](../../glo
 - **Team preparation**: agents work as team members, so the team shares conventions (Skills, CLAUDE.md, review rules) and names an owner for each agent's output.
 - **Common confusion**: a long session is not a better session. Context fills up and the agent drifts, so a fresh session with a good summary often wins.
 
+## In the barbershop
+- `historyForModel` in [agent.ts](../../barbershop/agent.ts) sends only the last `MAX_HISTORY` (30) messages to the model, so a long chat does not grow the prompt forever.
+
 ## Check yourself
 **Q1.** A developer's session has run for three days. The agent has drifted and begun "fixing" tests it misreads. What is the best next step?
 A. Keep the session going, since longer sessions give better results.

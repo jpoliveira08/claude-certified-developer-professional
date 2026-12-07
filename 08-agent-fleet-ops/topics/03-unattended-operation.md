@@ -9,6 +9,10 @@ Module: [08 Agent fleet operations](../README.md) · Terms: [glossary](../../glo
 - Example: with a limit of 10 steps and $1.00, a looping agent at $0.01 per step stops after 10 steps ($0.10) and pages a human. Without the limit, 4,000 steps would cost $40.
 - **Common confusion**: limits live in the runner, not in the prompt, because a prompt can be ignored and a counter cannot. Escalation is not failure; a stuck agent that clearly asks a human is the intended outcome.
 
+## In the barbershop
+- `runReminders` in [agent.ts](../../barbershop/agent.ts) sends reminders on the fake clock with nobody watching; `POST /api/clock/advance` in [server.ts](../../barbershop/server.ts) triggers it.
+- `handoff_to_barber` in [agent.ts](../../barbershop/agent.ts) is the escalation: the agent stops and hands the case to a human.
+
 ## Check yourself
 **Q1.** A nightly CI agent fixes failing tests and opens PRs. Its prompt says "never spend more than $1 or take more than 10 steps." Last night it looped for hours. What is the right control?
 A. Make the prompt rule stronger, with words like "MUST" and "NEVER".

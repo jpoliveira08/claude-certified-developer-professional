@@ -8,6 +8,9 @@ Module: [00 Foundations](../README.md) · Terms: [glossary](../../glossary.md)
 - Setup differs too: auth and model names can change from platform to platform.
 - Example: a primary on the first-party API uses a beta feature. A cloud fallback may lack it, so the fallback must work without it.
 
+## In the barbershop
+- The barbershop calls only the first-party API: `new Anthropic()` in [`agent.ts`](../../barbershop/agent.ts) reads `ANTHROPIC_API_KEY`, and the model name is `MODEL` in [`config.ts`](../../barbershop/config.ts).
+
 ## Check yourself
 **Q1.** A team's primary uses the first-party API with a beta feature. It wants a cloud fallback. What must the fallback do?
 A. Use the same beta feature, since the models are the same

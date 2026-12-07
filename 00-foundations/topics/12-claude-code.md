@@ -9,6 +9,9 @@ Module: [00 Foundations](../README.md) · Terms: [glossary](../../glossary.md)
 - Example: a "never edit `/prod`" hook always works; the same rule in CLAUDE.md is only a request the model might ignore.
 - Common confusion: CLAUDE.md is advice the model reads; hooks and permissions are rules your code enforces.
 
+## In the barbershop
+- Set `approval_mode=1` on `/barber`, then ask to cancel a booking: the cancel waits in the Approvals panel even if the model asks for it. That is a code rule, like a hook.
+
 ## Check yourself
 **Q1.** A team's rule is "never edit files in `/prod`". Which setup enforces the rule reliably?
 A. A line in CLAUDE.md asking Claude not to edit `/prod`

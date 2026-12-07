@@ -9,6 +9,9 @@ Module: [06 Cost and latency](../README.md) · Terms: [glossary](../../glossary.
 - Example: a chat answer leaves the user staring at a blank box for 6 seconds, and the full answer takes 8 seconds. Streaming fixes the blank box, not the 8 seconds.
 - Common confusion: using streaming as the cure for a total-latency target.
 
+## In the barbershop
+- Try **S15 effort**: send the same request with effort `low`, then `high`. Compare cost and latency per turn in `/obs`. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 **Q1.** An agent's answer arrives in 9 seconds in total, against a 5-second target. The first words appear after 1 second. Which change addresses the number that breaks the target?
 A. Turn on streaming, since users already see text quickly and it will speed up the full answer.

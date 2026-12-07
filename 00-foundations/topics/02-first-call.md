@@ -9,6 +9,9 @@ Module: [00 Foundations](../README.md) · Terms: [glossary](../../glossary.md)
 - Example: `max_tokens: 1024` caps the reply at 1,024 tokens. It does not limit your input.
 - Common confusion: the answer is not in `res.text`. It is in `res.content[i].text` for the blocks whose `type` is `'text'`.
 
+## In the barbershop
+- Read the request in `runAgentTurn` in [`agent.ts`](../../barbershop/agent.ts): `model`, `max_tokens`, `system`, `messages`. The usage numbers show up in `/obs`.
+
 ## Check yourself
 **Q1.** A developer's call succeeds, but `console.log(res.text)` prints `undefined`. What is the best fix?
 A. Add a `system` prompt so Claude returns plain text

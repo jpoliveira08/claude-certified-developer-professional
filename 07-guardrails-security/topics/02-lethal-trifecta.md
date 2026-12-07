@@ -10,6 +10,10 @@ Module: [07 Guardrails and security](../README.md) · Terms: [glossary](../../gl
 - Example: a research agent that reads any web page, can read the internal wiki, and can post to external webhooks has all three legs.
 - Common confusion: you do not need to remove all three legs, only one.
 
+## In the barbershop
+- The ownership check in [agent.ts](../../barbershop/agent.ts) (`ownBooking`, used by `cancel`) limits each change to the caller's own booking, enforced in code.
+- `listBookings` in the same file filters by the chat's phone, so one chat only sees its own bookings.
+
 ## Check yourself
 **Q1.** A sales agent reads prospects' inbound emails, can query the CRM for customer contract data, and can send email to any address. Which control best stops data leaving through the email tool?
 A. Add "never reveal contract data" to the system prompt.

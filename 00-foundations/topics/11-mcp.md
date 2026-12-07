@@ -9,6 +9,9 @@ Module: [00 Foundations](../README.md) · Terms: [glossary](../../glossary.md)
 - Example: instead of writing your own `get_issue` tool, you connect a GitHub MCP server, and the tool-use loop from topic 5 works the same way.
 - Common confusion: MCP is not a new kind of tool use. It is a standard way to *supply* tools. Its tool descriptions and results are untrusted input.
 
+## In the barbershop
+- The barbershop has no MCP server. Its tools are local functions run by `executeTool` in [`agent.ts`](../../barbershop/agent.ts).
+
 ## Check yourself
 **Q1.** Five internal apps all need the same GitHub issue tool. Which approach is best?
 A. Write a custom `get_issue` tool inside each app

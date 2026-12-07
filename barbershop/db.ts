@@ -66,11 +66,28 @@ CREATE TABLE IF NOT EXISTS events (
 );
 CREATE INDEX IF NOT EXISTS events_trace ON events(trace_id);
 CREATE INDEX IF NOT EXISTS events_conv ON events(conversation_id);
+CREATE TABLE IF NOT EXISTS ratings (message_id INTEGER PRIMARY KEY, rating INTEGER, created_at TEXT);
+CREATE TABLE IF NOT EXISTS pending_actions (id INTEGER PRIMARY KEY, conversation_id INTEGER, booking_id INTEGER, action TEXT, new_starts_at TEXT, status TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS customer_notes (id INTEGER PRIMARY KEY, phone TEXT, note TEXT, created_at TEXT);
 INSERT OR IGNORE INTO settings (key, value) VALUES
   ('clock_now', '2026-12-07 10:00'),
   ('calendar_fail', '0'),
   ('latency_ms', '0'),
-  ('overload_next', '0');
+  ('overload_next', '0'),
+  ('inject_error', 'none'),
+  ('inject_count', '1'),
+  ('timeout_ms', '0'),
+  ('max_tokens', '1024'),
+  ('max_tokens_policy', 'retry'),
+  ('history_limit', '30'),
+  ('strict_tools', '1'),
+  ('tool_desc_variant', 'clear'),
+  ('effort', 'none'),
+  ('streaming', '0'),
+  ('mode', 'agent'),
+  ('approval_mode', '0'),
+  ('batch_reminders', '0'),
+  ('ab_split', '0');
 `);
 
 // Phone-like digit runs (11-15 digits, optional +). Dates and times never match.

@@ -10,6 +10,11 @@ Module: [02 Production integration](../README.md) · Terms: [glossary](../../glo
 - **Capacity planning**: expected requests × tokens per request, compared with your limits, plus headroom for spikes.
 - Common confusion: Batch is cheap because it is slow. A nightly job fits it; a user waiting on a chat reply does not.
 
+## In the barbershop
+- Try **S04 rate_limit**: set `inject_error=rate_limit`, `inject_count=2`, send a message, and watch the wait on the `retry-after` hint before the reply succeeds. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+- Try **S09 concurrent_messages**: press "rajada (3 msgs)" and see the queued turns run one at a time, never mixed. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+- Try **S19 batch_reminders**: set `batch_reminders=1`, call `POST /api/clock/advance` with `{"hours":24}`, and find the batch id in the events. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 **Q1.** Your product has a live chat feature and a nightly job that tags 2 million old documents, due by morning. Which setup is best?
 

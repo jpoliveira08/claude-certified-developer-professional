@@ -1,15 +1,15 @@
-// Agent loop, tools, retries, prompt caching, reminders.
+// Agent loop, tools, retries, prompt caching, reminders. Each scenario block is labeled with its SCENARIOS.md ID.
 import Anthropic from '@anthropic-ai/sdk';
-import { randomUUID } from 'node:crypto';
-import { MODEL, PROMPT_VERSION, SHOP, costOf, findService } from './config.ts';
+import { createHash, randomUUID } from 'node:crypto';
+import { MODEL, SHOP, FAQ_TEXT, costOf, findService } from './config.ts';
 import type { Usage } from './config.ts';
 import { db, logEvent, getSetting, setSetting, insertMessage, setMessageStatus, markCustomerRead, getConversation, setFlags, inTransaction } from './db.ts';
 import type { Row } from './db.ts';
 import { getNow, addMinutes, dayOf, hhmmOf, weekdayIndex } from './clock.ts';
 
-const client = new Anthropic(); // ANTHROPIC_API_KEY comes from node --env-file
+// Retries live in callModel below, so every attempt shows up in the trace.
+const client = new Anthropic({ maxRetries: 0 }); // ANTHROPIC_API_KEY comes from node --env-file
 const MAX_STEPS = 6;
-const MAX_HISTORY = 30;
 const DT_RE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const WEEKDAYS_PT = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
@@ -18,9 +18,22 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const typing = new Set<number>();
 const queues = new Map<number, Promise<unknown>>();
+const partials = new Map<number, string>(); // S14: streamed text so far, per conversation
 const overlapping = db.prepare("SELECT id FROM bookings WHERE status = 'confirmed' AND starts_at < ? AND ends_at > ? AND id != ? LIMIT 1");
 
+// S05 circuit breaker: 3 consecutive failed model calls open it for 60s.
+const BREAKER_THRESHOLD = 3;
+const BREAKER_MS = 60_000;
+let breakerFailures = 0;
+let breakerOpenUntil = 0;
+const breakerOpen = (): boolean => Date.now() < breakerOpenUntil;
+
 export const isTyping = (conversationId: number): boolean => typing.has(conversationId);
+
+// S14: text streamed so far for this conversation, or null when nothing is streaming.
+export function partialText(conversationId: number): string | null {
+  return partials.get(conversationId) ?? null;
+}
 
 export interface TurnSummary {
   traceId: string;
@@ -41,7 +54,12 @@ interface Ctx {
   traceId: string;
   bookingIds: number[];
   handedOff: boolean;
+  approved: boolean; // S17: a barber approved this action, so approval_mode must not queue it again
+  variant: 'A' | 'B'; // S25
 }
+
+type ModelRequest = Anthropic.MessageCreateParamsNonStreaming;
+const textOf = (resp: Anthropic.Message): string => resp.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n').trim();
 
 // ---------- prompt (static part is cached; dynamic part comes last and is not) ----------
 
@@ -71,6 +89,9 @@ Rules:
 Policies:
 ${POLICIES}`;
 
+// S25 ab_split: variant B adds one rule to the static prompt.
+const STATIC_PROMPT_B = STATIC_PROMPT.replace('\n\nPolicies:', '\n- Offer three slots first when you offer times.\n\nPolicies:');
+
 const SERVICES_BLOCK = [
   'Services (use these ids in tools):',
   ...SHOP.services.map((s) => `- ${s.id}: ${s.name}, R$ ${s.price}, ${s.minutes} min`),
@@ -81,22 +102,23 @@ const SERVICES_BLOCK = [
   }),
 ].join('\n');
 
-function dynamicBlock(name: string): string {
+// S08 memory_notes: saved notes about this customer go in the dynamic block, which is not cached.
+function dynamicBlock(name: string, phone: string): string {
   const now = getNow();
-  return `Current time: ${now} (${WEEKDAYS_PT[weekdayIndex(dayOf(now))]}), ${SHOP.timezone}. Customer name: ${name}.`;
+  const notes = db.prepare('SELECT note FROM customer_notes WHERE phone = ? ORDER BY id').all(phone) as Row[];
+  const noteText = notes.length ? `\nNotes saved about this customer:\n${notes.map((n) => `- ${n.note}`).join('\n')}` : '';
+  return `Current time: ${now} (${WEEKDAYS_PT[weekdayIndex(dayOf(now))]}), ${SHOP.timezone}. Customer name: ${name}.${noteText}`;
 }
 
 const TOOLS: Anthropic.Tool[] = [
   {
     name: 'get_services',
     description: 'List services with ids, prices and durations.',
-    strict: true,
     input_schema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'get_availability',
     description: 'Free start times (HH:mm, max 12) on one date for one service. Use before offering times.',
-    strict: true,
     input_schema: {
       type: 'object',
       properties: {
@@ -110,7 +132,6 @@ const TOOLS: Anthropic.Tool[] = [
   {
     name: 'book',
     description: 'Book one slot for the current customer. Returns booking_id. Rejects slots that overlap another booking.',
-    strict: true,
     input_schema: {
       type: 'object',
       properties: {
@@ -125,7 +146,6 @@ const TOOLS: Anthropic.Tool[] = [
   {
     name: 'cancel',
     description: "Cancel one of the current customer's bookings by booking_id.",
-    strict: true,
     input_schema: {
       type: 'object',
       properties: { booking_id: { type: 'integer' } },
@@ -136,7 +156,6 @@ const TOOLS: Anthropic.Tool[] = [
   {
     name: 'reschedule',
     description: "Move one of the current customer's bookings to a new datetime (same service).",
-    strict: true,
     input_schema: {
       type: 'object',
       properties: { booking_id: { type: 'integer' }, datetime: { type: 'string', description: 'YYYY-MM-DD HH:mm' } },
@@ -147,7 +166,6 @@ const TOOLS: Anthropic.Tool[] = [
   {
     name: 'list_bookings',
     description: "List the current customer's upcoming confirmed bookings.",
-    strict: true,
     input_schema: {
       type: 'object',
       properties: { customer: { type: 'string', description: 'customer name, for the record' } },
@@ -156,9 +174,18 @@ const TOOLS: Anthropic.Tool[] = [
     },
   },
   {
+    name: 'save_note',
+    description: 'Save a lasting preference about this customer (e.g. preferred days or times) for future conversations. Only when the customer states one.',
+    input_schema: {
+      type: 'object',
+      properties: { note: { type: 'string' } },
+      required: ['note'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'handoff_to_barber',
     description: 'Stop replying and hand this conversation to a human barber.',
-    strict: true,
     input_schema: {
       type: 'object',
       properties: { reason: { type: 'string' } },
@@ -168,9 +195,32 @@ const TOOLS: Anthropic.Tool[] = [
   },
 ];
 
+// S12 tool_description: 'vague' swaps the book description for a weak one.
+// S13 tool_input_validation: strict_tools sets strict on every schema. Server-side validation runs either way.
 // Cache breakpoint on the last tool: tools + both cached system blocks form one cached prefix.
 function toolsParam(): Anthropic.Tool[] {
-  return TOOLS.map((t, i) => (i === TOOLS.length - 1 ? { ...t, cache_control: { type: 'ephemeral' as const } } : t));
+  const strict = getSetting('strict_tools', '1') === '1';
+  const vague = getSetting('tool_desc_variant', 'clear') === 'vague';
+  return TOOLS.map((t, i) => {
+    const tool: Anthropic.Tool = { ...t, strict };
+    if (vague && t.name === 'book') tool.description = 'Make a reservation.';
+    if (i === TOOLS.length - 1) tool.cache_control = { type: 'ephemeral' };
+    return tool;
+  });
+}
+
+// S13 tool_input_validation: always on. Checks the input against the tool's schema and returns a reason, or null.
+function invalidInput(name: string, input: Row): string | null {
+  const schema: Row | undefined = TOOLS.find((t) => t.name === name)?.input_schema;
+  if (!schema) return null;
+  for (const key of schema.required ?? []) if (input[key] === undefined) return `missing ${key}`;
+  for (const [key, value] of Object.entries(input)) {
+    const prop = schema.properties[key];
+    if (!prop) return `unknown field ${key}`;
+    if (prop.type === 'integer' && !Number.isInteger(value)) return `${key} must be an integer`;
+    if (prop.type === 'string' && typeof value !== 'string') return `${key} must be a string`;
+  }
+  return null;
 }
 
 // ---------- booking domain ----------
@@ -236,11 +286,24 @@ function book(ctx: Ctx, input: Row): Row {
   });
 }
 
+// S17 approval_mode: a cancel or reschedule the agent asks for waits here until a barber decides.
+function needsApproval(ctx: Ctx): boolean {
+  return !ctx.approved && getSetting('approval_mode', '0') === '1';
+}
+
+function queueAction(ctx: Ctx, bookingId: number, action: string, newStartsAt: string | null): Row {
+  const r = db
+    .prepare("INSERT INTO pending_actions (conversation_id, booking_id, action, new_starts_at, status, created_at) VALUES (?, ?, ?, ?, 'pending', ?)")
+    .run(ctx.conversationId, bookingId, action, newStartsAt, getNow());
+  return { ok: true, pending_approval: true, pending_id: Number(r.lastInsertRowid), hint: 'a barber must approve this first; tell the customer it is waiting for approval' };
+}
+
 function cancel(ctx: Ctx, id: number): Row {
   const b = ownBooking(ctx, id);
   if (!b) return { ok: false, error: 'booking_not_found' };
   if (b.status !== 'confirmed') return { ok: false, error: 'not_active', status: b.status };
   if (tooLateToChange(b.starts_at)) return { ok: false, error: 'within_2h_policy', hint: 'cancellations need 2h notice; hand off if the customer insists' };
+  if (needsApproval(ctx)) return queueAction(ctx, id, 'cancel', null);
   assertCalendarOk();
   db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?").run(id);
   return { ok: true, booking_id: id, status: 'cancelled' };
@@ -256,6 +319,7 @@ function reschedule(ctx: Ctx, id: number, startsAt: string): Row {
   const svc = findService(b.service);
   if (!svc) return { ok: false, error: 'unknown_service' };
   if (!withinHours(startsAt, svc.minutes)) return { ok: false, error: 'outside_opening_hours', hours_that_day: openWindow(dayOf(startsAt)) };
+  if (needsApproval(ctx)) return queueAction(ctx, id, 'reschedule', startsAt);
   assertCalendarOk();
   const endsAt = addMinutes(startsAt, svc.minutes);
   return inTransaction<Row>(() => {
@@ -270,6 +334,13 @@ function listBookings(ctx: Ctx): Row {
   return { bookings: rows.map((r) => ({ booking_id: r.id, service: r.service, starts_at: r.starts_at })) };
 }
 
+// S08 memory_notes: the model saves a lasting preference; it is shown in later prompts (dynamicBlock).
+function saveNote(ctx: Ctx, note: string): Row {
+  const text = note.slice(0, 200);
+  db.prepare('INSERT INTO customer_notes (phone, note, created_at) VALUES (?, ?, ?)').run(ctx.phone, text, getNow());
+  return { ok: true, saved: text };
+}
+
 function handoff(ctx: Ctx, reason: string): Row {
   setFlags(ctx.conversationId, { agent_paused: true, handoff: true, handoff_reason: reason });
   ctx.handedOff = true;
@@ -280,6 +351,8 @@ function handoff(ctx: Ctx, reason: string): Row {
 async function executeTool(name: string, input: Row, ctx: Ctx): Promise<Row> {
   const latency = Number(getSetting('latency_ms', '0'));
   if (latency > 0) await sleep(latency);
+  const bad = invalidInput(name, input);
+  if (bad) return { ok: false, error: 'invalid_input', hint: bad };
   switch (name) {
     case 'get_services':
       return { services: SHOP.services };
@@ -293,6 +366,8 @@ async function executeTool(name: string, input: Row, ctx: Ctx): Promise<Row> {
       return reschedule(ctx, Number(input.booking_id), String(input.datetime));
     case 'list_bookings':
       return listBookings(ctx);
+    case 'save_note':
+      return saveNote(ctx, String(input.note));
     case 'handoff_to_barber':
       return handoff(ctx, String(input.reason));
     default:
@@ -300,40 +375,156 @@ async function executeTool(name: string, input: Row, ctx: Ctx): Promise<Row> {
   }
 }
 
-// ---------- model call with overload simulation and retry ----------
-
-function overloadedError(): Anthropic.APIError {
-  return new Anthropic.InternalServerError(529, { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } }, 'Overloaded (simulated)', undefined);
+// S11 parallel_tools: every tool_use in one reply runs in the same step. Payloads carry step and parallel (count in the reply).
+async function runTool(ctx: Ctx, name: string, input: Row, step: number, parallel: number): Promise<Row> {
+  logEvent(ctx.traceId, ctx.conversationId, 'tool_call', { payload: { name, input, step, parallel } });
+  let result: Row;
+  try {
+    result = await executeTool(name, input, ctx);
+  } catch (err) {
+    result = { error: 'tool_failed', message: (err as Error).message };
+  }
+  const ok = !result.error;
+  logEvent(ctx.traceId, ctx.conversationId, 'tool_result', { payload: { name, ok, error: result.error, booking_id: result.booking_id ?? input.booking_id ?? null, result } });
+  return result;
 }
 
-async function callModel(params: Anthropic.MessageCreateParamsNonStreaming, traceId: string, conversationId: number): Promise<Anthropic.Message> {
+// ---------- injected faults and model calls ----------
+
+// S01 auth_error, S02 bad_request, S04 rate_limit: real SDK error classes, thrown instead of a reply.
+function simulatedError(kind: string): unknown {
+  const body = (type: string, message: string) => ({ type: 'error', error: { type, message } });
+  const headers = new Headers();
+  switch (kind) {
+    case 'auth':
+      return new Anthropic.AuthenticationError(401, body('authentication_error', 'invalid x-api-key (simulated)'), '401 (simulated)', headers);
+    case 'bad_request':
+      return new Anthropic.BadRequestError(400, body('invalid_request_error', 'bad request (simulated)'), '400 (simulated)', headers);
+    case 'rate_limit':
+      return new Anthropic.RateLimitError(429, body('rate_limit_error', 'rate limited (simulated)'), '429 (simulated)', new Headers({ 'retry-after': '1' }));
+    default:
+      return new Anthropic.InternalServerError(529, body('overloaded_error', 'Overloaded'), 'Overloaded (simulated)', headers);
+  }
+}
+
+// Injected faults from /barber: inject_error with inject_count, and the older overload_next counter.
+function injectedError(): unknown {
+  const kind = getSetting('inject_error', 'none');
+  const left = Number(getSetting('inject_count', '1'));
+  if (kind !== 'none' && left > 0) {
+    setSetting('inject_count', left - 1);
+    return simulatedError(kind);
+  }
+  const pending = Number(getSetting('overload_next', '0'));
+  if (pending > 0) {
+    setSetting('overload_next', pending - 1);
+    return simulatedError('overloaded');
+  }
+  return null;
+}
+
+// S14 streaming: text deltas go to partials as they arrive, so the chat bubble can grow before the final reply.
+async function streamOnce(params: ModelRequest, conversationId: number): Promise<{ resp: Anthropic.Message; ttftMs?: number }> {
+  const t0 = performance.now();
+  let ttftMs: number | undefined;
+  partials.set(conversationId, '');
+  try {
+    const stream = client.messages.stream(params);
+    stream.on('text', (delta) => {
+      ttftMs ??= performance.now() - t0;
+      partials.set(conversationId, (partials.get(conversationId) ?? '') + delta);
+    });
+    return { resp: await stream.finalMessage(), ttftMs };
+  } finally {
+    partials.delete(conversationId);
+  }
+}
+
+// One HTTP call with simulated latency, timeouts, injected faults and retries.
+// 401 and 400 never retry. 429 and 529 retry with backoff (429 honors retry-after). Timeouts retry once.
+async function callModel(params: ModelRequest, ctx: Ctx, stream: boolean): Promise<{ resp: Anthropic.Message; ttftMs?: number }> {
   for (let attempt = 1; ; attempt++) {
     const t0 = performance.now();
     try {
       const latency = Number(getSetting('latency_ms', '0'));
-      if (latency > 0) await sleep(latency);
-      const pending = Number(getSetting('overload_next', '0'));
-      if (pending > 0) {
-        setSetting('overload_next', pending - 1);
-        throw overloadedError();
+      const timeout = Number(getSetting('timeout_ms', '0'));
+      // S06 timeout: simulated latency longer than timeout_ms times out.
+      if (timeout > 0 && latency > timeout) {
+        await sleep(timeout);
+        throw new Anthropic.APIConnectionTimeoutError({ message: `timed out after ${timeout} ms (simulated)` });
       }
-      return await client.messages.create(params);
+      if (latency > 0) await sleep(latency);
+      const injected = injectedError();
+      if (injected) throw injected;
+      const out = stream ? await streamOnce(params, ctx.conversationId) : { resp: await client.messages.create(params) };
+      breakerFailures = 0;
+      return out;
     } catch (err) {
+      // S05: every failed call counts. The third one in a row opens the breaker.
+      breakerFailures++;
+      if (breakerFailures >= BREAKER_THRESHOLD) {
+        breakerOpenUntil = Date.now() + BREAKER_MS;
+        breakerFailures = 0;
+      }
       const status = err instanceof Anthropic.APIError ? err.status : undefined;
-      logEvent(traceId, conversationId, 'error', { latencyMs: performance.now() - t0, payload: { where: 'llm_call', attempt, status, message: (err as Error).message } });
-      const retryable = status === 429 || (status !== undefined && status >= 500);
-      if (!retryable || attempt >= 3) throw err;
-      await sleep(500 * 2 ** (attempt - 1) + Math.random() * 250);
+      const timedOut = err instanceof Anthropic.APIConnectionTimeoutError;
+      logEvent(ctx.traceId, ctx.conversationId, 'error', {
+        latencyMs: performance.now() - t0,
+        payload: { where: 'llm_call', attempt, status, message: (err as Error).message, breaker: breakerOpen() ? 'open' : undefined },
+      });
+      const retryable = timedOut || status === 429 || (status !== undefined && status >= 500);
+      if (!retryable || attempt >= (timedOut ? 2 : 3) || breakerOpen()) throw err;
+      // S04 rate_limit: retry-after is in seconds. Without it, exponential backoff.
+      const retryAfter = err instanceof Anthropic.APIError ? Number(err.headers?.get('retry-after')) : 0;
+      await sleep(retryAfter > 0 ? retryAfter * 1000 : 500 * 2 ** (attempt - 1) + Math.random() * 250);
     }
   }
 }
 
-// ---------- conversation history and turn loop ----------
+// One model call: S15 effort (output_config.effort, omitted when none), S25 variant and S16 mode in the llm_call payload.
+async function llmCall(ctx: Ctx, summary: TurnSummary, params: ModelRequest, step: number, stream: boolean): Promise<Anthropic.Message> {
+  const effort = getSetting('effort', 'none');
+  const body: ModelRequest = effort === 'none' ? params : { ...params, output_config: { ...params.output_config, effort: effort as 'low' | 'medium' | 'high' } };
+  const t1 = performance.now();
+  const { resp, ttftMs } = await callModel(body, ctx, stream);
+  const usage: Usage = {
+    input: resp.usage.input_tokens,
+    output: resp.usage.output_tokens,
+    cacheRead: resp.usage.cache_read_input_tokens ?? 0,
+    cacheWrite: resp.usage.cache_creation_input_tokens ?? 0,
+  };
+  const cost = costOf(usage);
+  summary.inputTokens += usage.input;
+  summary.outputTokens += usage.output;
+  summary.cacheRead += usage.cacheRead;
+  summary.cacheWrite += usage.cacheWrite;
+  summary.costUsd += cost;
+  logEvent(ctx.traceId, ctx.conversationId, 'llm_call', {
+    model: MODEL,
+    usage,
+    costUsd: cost,
+    latencyMs: performance.now() - t1,
+    payload: { step, stop_reason: resp.stop_reason, variant: ctx.variant, effort, mode: getSetting('mode', 'agent'), ttft_ms: ttftMs },
+  });
+  return resp;
+}
 
+// S03 max_tokens: 'send' passes a cut-off reply on; 'retry' asks again with a bigger cap.
+async function replyWithCap(ctx: Ctx, summary: TurnSummary, params: Omit<ModelRequest, 'max_tokens'>, step: number, stream: boolean): Promise<Anthropic.Message> {
+  const cap = Number(getSetting('max_tokens', '1024'));
+  const resp = await llmCall(ctx, summary, { ...params, max_tokens: cap }, step, stream);
+  if (resp.stop_reason !== 'max_tokens' || getSetting('max_tokens_policy', 'retry') !== 'retry') return resp;
+  return llmCall(ctx, summary, { ...params, max_tokens: Math.max(cap * 4, 1024) }, step, stream);
+}
+
+// ---------- agent loop, workflow, history and turn ----------
+
+// S07 history_limit: how many past messages go to the model. Fewer messages means fewer input tokens per call.
 function historyForModel(conversationId: number): Anthropic.MessageParam[] {
+  const limit = Math.max(1, Number(getSetting('history_limit', '30')));
   const rows = db
     .prepare("SELECT sender, text FROM messages WHERE conversation_id = ? AND sender IN ('customer', 'agent', 'barber') ORDER BY id DESC LIMIT ?")
-    .all(conversationId, MAX_HISTORY) as Row[];
+    .all(conversationId, limit) as Row[];
   const out: Anthropic.MessageParam[] = rows.reverse().map((r) =>
     r.sender === 'agent'
       ? { role: 'assistant', content: r.text }
@@ -343,9 +534,109 @@ function historyForModel(conversationId: number): Anthropic.MessageParam[] {
   return out;
 }
 
+// S20 mid_conversation_note: after a barber answered (takeover or hand-back) and the agent has not replied since, the turn gets a system note.
+function midConversationNote(conversationId: number): Anthropic.MessageParam | null {
+  const lastId = (sender: string): number | null =>
+    (db.prepare('SELECT MAX(id) AS id FROM messages WHERE conversation_id = ? AND sender = ?').get(conversationId, sender) as Row).id;
+  const barber = lastId('barber');
+  const agent = lastId('agent');
+  if (!barber || (agent && agent > barber)) return null;
+  return { role: 'system', content: 'Um barbeiro atendeu esta conversa. Considere as mensagens dele antes de responder.' };
+}
+
+// S20: the note is the last entry of every request in the turn (the placement the API accepts for it), never stored in history.
+const withNote = (msgs: Anthropic.MessageParam[], note: Anthropic.MessageParam | null): Anthropic.MessageParam[] => (note ? [...msgs, note] : msgs);
+
 function emitAgentMessage(conversationId: number, traceId: string, text: string): void {
   const id = insertMessage({ conversation_id: conversationId, ts: getNow(), sender: 'agent', text, status: null, trace_id: traceId });
   logEvent(traceId, conversationId, 'message_out', { payload: { text, message_id: id } });
+}
+
+// S16 workflow_vs_agent: fixed pipeline. One structured-output extraction call, code runs book (and availability when book fails),
+// one reply call. No tool loop.
+const EXTRACT_SCHEMA = {
+  type: 'object',
+  properties: {
+    service: { type: ['string', 'null'] },
+    date: { type: ['string', 'null'] },
+    time: { type: ['string', 'null'] },
+  },
+  required: ['service', 'date', 'time'],
+  additionalProperties: false,
+};
+
+async function workflowReply(ctx: Ctx, summary: TurnSummary, system: Anthropic.TextBlockParam[], messages: Anthropic.MessageParam[], note: Anthropic.MessageParam | null): Promise<string> {
+  const extract = await llmCall(
+    ctx,
+    summary,
+    {
+      model: MODEL,
+      max_tokens: 300,
+      system,
+      messages: withNote([...messages, { role: 'user', content: 'Extraia da última mensagem: service (corte, barba, corte_barba ou pigmentacao), date (YYYY-MM-DD) e time (HH:mm). Use null para o que faltar.' }], note),
+      output_config: { format: { type: 'json_schema', schema: EXTRACT_SCHEMA } },
+    },
+    0,
+    false,
+  );
+  const fields: Row = JSON.parse(textOf(extract) || '{}');
+  const facts: Row = { requested: fields };
+  if (fields.service && fields.date && fields.time) {
+    facts.booking = await runTool(ctx, 'book', { customer: ctx.name, service: fields.service, datetime: `${fields.date} ${fields.time}` }, 0, 1);
+    if (!facts.booking.ok) facts.availability = await runTool(ctx, 'get_availability', { date: fields.date, service: fields.service }, 0, 1);
+  }
+  const reply = await replyWithCap(
+    ctx,
+    summary,
+    { model: MODEL, system, messages: withNote([...messages, { role: 'user', content: `Resultado do sistema: ${JSON.stringify(facts)}. Você não tem ferramentas nesta etapa. Responda ao cliente em uma mensagem curta.` }], note) },
+    1,
+    getSetting('streaming', '0') === '1',
+  );
+  return textOf(reply);
+}
+
+// The agent loop: model call, tool_use blocks run, repeat until the model stops.
+// S14 streaming applies to these reply calls when the setting is on.
+async function agentLoop(ctx: Ctx, summary: TurnSummary, system: Anthropic.TextBlockParam[], messages: Anthropic.MessageParam[], note: Anthropic.MessageParam | null): Promise<void> {
+  const stream = getSetting('streaming', '0') === '1';
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const resp = await replyWithCap(ctx, summary, { model: MODEL, system, messages: withNote(messages, note), tools: toolsParam() }, step, stream);
+    messages.push({ role: 'assistant', content: resp.content });
+    if (resp.stop_reason === 'tool_use') {
+      const uses = resp.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
+      const results: Anthropic.ToolResultBlockParam[] = [];
+      for (const block of uses) {
+        const result = await runTool(ctx, block.name, block.input as Row, step, uses.length);
+        results.push({ type: 'tool_result', tool_use_id: block.id, content: JSON.stringify(result), is_error: !!result.error });
+      }
+      messages.push({ role: 'user', content: results });
+      continue;
+    }
+    const text = textOf(resp);
+    if (text) emitAgentMessage(ctx.conversationId, ctx.traceId, text);
+    return;
+  }
+  throw new Error('step_limit_exceeded');
+}
+
+// Which handoff reason a failed turn gets. The conversation then pauses for a barber.
+function failureReason(err: unknown): string {
+  if (err instanceof Anthropic.AuthenticationError) return 'auth_error';
+  if (err instanceof Anthropic.BadRequestError) return 'bad_request';
+  if (err instanceof Anthropic.APIConnectionTimeoutError) return 'timeout';
+  if (err instanceof Anthropic.RateLimitError) return 'rate_limited';
+  if (err instanceof Anthropic.APIError && err.status === 529) return 'model_overloaded';
+  return 'agent_error';
+}
+
+// S25 ab_split: a stable hash of the conversation id puts that share of conversations on variant B.
+function variantFor(conversationId: number): 'A' | 'B' {
+  const bucket = createHash('sha256').update(String(conversationId)).digest().readUInt32BE(0) % 100;
+  return bucket < Number(getSetting('ab_split', '0')) ? 'B' : 'A';
+}
+
+function newCtx(conv: Row, traceId: string, bookingIds: number[] = []): Ctx {
+  return { conversationId: conv.id, phone: conv.phone, name: conv.customer_name, traceId, bookingIds, handedOff: false, approved: false, variant: variantFor(conv.id) };
 }
 
 export async function runAgentTurn(conversationId: number, customerMessageId: number): Promise<TurnSummary> {
@@ -363,67 +654,38 @@ export async function runAgentTurn(conversationId: number, customerMessageId: nu
     return summary;
   }
 
-  const ctx: Ctx = { conversationId, phone: conv.phone, name: conv.customer_name, traceId, bookingIds: summary.bookingIds, handedOff: false };
+  const ctx = newCtx(conv, traceId, summary.bookingIds);
   const messages = historyForModel(conversationId);
-  const system = [
-    { type: 'text' as const, text: STATIC_PROMPT, cache_control: { type: 'ephemeral' as const } },
-    { type: 'text' as const, text: SERVICES_BLOCK, cache_control: { type: 'ephemeral' as const } },
-    { type: 'text' as const, text: dynamicBlock(ctx.name) },
+  const note = midConversationNote(conversationId);
+  const system: Anthropic.TextBlockParam[] = [
+    { type: 'text', text: ctx.variant === 'B' ? STATIC_PROMPT_B : STATIC_PROMPT, cache_control: { type: 'ephemeral' } },
+    { type: 'text', text: SERVICES_BLOCK, cache_control: { type: 'ephemeral' } },
+    { type: 'text', text: dynamicBlock(ctx.name, ctx.phone) },
   ];
 
   typing.add(conversationId);
   try {
-    let finished = false;
-    for (let step = 0; step < MAX_STEPS && !finished; step++) {
-      const t1 = performance.now();
-      const resp = await callModel({ model: MODEL, max_tokens: 1024, system, tools: toolsParam(), messages }, traceId, conversationId);
-      const usage: Usage = {
-        input: resp.usage.input_tokens,
-        output: resp.usage.output_tokens,
-        cacheRead: resp.usage.cache_read_input_tokens ?? 0,
-        cacheWrite: resp.usage.cache_creation_input_tokens ?? 0,
-      };
-      const cost = costOf(usage);
-      summary.inputTokens += usage.input;
-      summary.outputTokens += usage.output;
-      summary.cacheRead += usage.cacheRead;
-      summary.cacheWrite += usage.cacheWrite;
-      summary.costUsd += cost;
-      logEvent(traceId, conversationId, 'llm_call', { model: MODEL, usage, costUsd: cost, latencyMs: performance.now() - t1, payload: { step, stop_reason: resp.stop_reason } });
-      messages.push({ role: 'assistant', content: resp.content });
-
-      if (resp.stop_reason === 'tool_use') {
-        const results: Anthropic.ToolResultBlockParam[] = [];
-        for (const block of resp.content) {
-          if (block.type !== 'tool_use') continue;
-          const input = block.input as Row;
-          logEvent(traceId, conversationId, 'tool_call', { payload: { name: block.name, input } });
-          let result: Row;
-          try {
-            result = await executeTool(block.name, input, ctx);
-          } catch (err) {
-            result = { error: 'tool_failed', message: (err as Error).message };
-          }
-          const ok = !result.error;
-          logEvent(traceId, conversationId, 'tool_result', { payload: { name: block.name, ok, booking_id: result.booking_id ?? input.booking_id ?? null, result } });
-          results.push({ type: 'tool_result', tool_use_id: block.id, content: JSON.stringify(result), is_error: !ok });
-        }
-        messages.push({ role: 'user', content: results });
-        continue;
-      }
-
-      finished = true;
-      const text = resp.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n').trim();
+    if (breakerOpen()) {
+      // S05 circuit breaker: open, so the reply is the static FAQ and no model call is made.
+      emitAgentMessage(conversationId, traceId, FAQ_TEXT);
+    } else if (getSetting('mode', 'agent') === 'workflow') {
+      const text = await workflowReply(ctx, summary, system, messages, note);
       if (text) emitAgentMessage(conversationId, traceId, text);
+    } else {
+      await agentLoop(ctx, summary, system, messages, note);
     }
-    if (!finished) throw new Error('step_limit_exceeded');
   } catch (err) {
-    const reason = err instanceof Anthropic.APIError && err.status === 529 ? 'model_overloaded' : 'agent_error';
+    const reason = failureReason(err);
     logEvent(traceId, conversationId, 'error', { payload: { where: 'turn', reason, message: (err as Error).message } });
-    setFlags(conversationId, { agent_paused: true, handoff: true, handoff_reason: reason });
-    ctx.handedOff = true;
-    logEvent(traceId, conversationId, 'handoff', { payload: { reason } });
-    emitAgentMessage(conversationId, traceId, 'Estou com instabilidade no sistema agora. Um barbeiro vai te responder em instantes.');
+    if (breakerOpen()) {
+      // S05: the breaker tripped during this turn. The FAQ answers and the conversation stays open.
+      emitAgentMessage(conversationId, traceId, FAQ_TEXT);
+    } else {
+      setFlags(conversationId, { agent_paused: true, handoff: true, handoff_reason: reason });
+      ctx.handedOff = true;
+      logEvent(traceId, conversationId, 'handoff', { payload: { reason } });
+      emitAgentMessage(conversationId, traceId, 'Estou com instabilidade no sistema agora. Um barbeiro vai te responder em instantes.');
+    }
   } finally {
     typing.delete(conversationId);
     markCustomerRead(conversationId);
@@ -441,6 +703,49 @@ export function enqueueTurn(conversationId: number, customerMessageId: number): 
   return next;
 }
 
+// ---------- approvals (S17) ----------
+
+export function listPendingActions(): Row[] {
+  return db
+    .prepare("SELECT p.*, b.service, b.starts_at FROM pending_actions p LEFT JOIN bookings b ON b.id = p.booking_id WHERE p.status = 'pending' ORDER BY p.id")
+    .all() as Row[];
+}
+
+function pendingRow(id: number): Row | undefined {
+  return db.prepare("SELECT * FROM pending_actions WHERE id = ? AND status = 'pending'").get(id) as Row | undefined;
+}
+
+// S17 approval_gate: approval runs the action now, under the same rules, then the customer gets a message.
+export function approvePendingAction(id: number): Row | undefined {
+  const p = pendingRow(id);
+  const conv = p ? getConversation(p.conversation_id) : undefined;
+  if (!p || !conv) return undefined;
+  const traceId = randomUUID();
+  const ctx = newCtx(conv, traceId);
+  ctx.approved = true;
+  let result: Row;
+  try {
+    result = p.action === 'cancel' ? cancel(ctx, p.booking_id) : reschedule(ctx, p.booking_id, p.new_starts_at);
+  } catch (err) {
+    result = { ok: false, error: (err as Error).message };
+  }
+  const status = result.ok ? 'approved' : 'failed';
+  db.prepare('UPDATE pending_actions SET status = ? WHERE id = ?').run(status, id);
+  const text = result.ok
+    ? p.action === 'cancel' ? 'Seu horário foi cancelado.' : `Seu horário foi remarcado para ${p.new_starts_at}.`
+    : `Não consegui fazer essa alteração (${result.error}). Fale com a gente se precisar.`;
+  emitAgentMessage(conv.id, traceId, text);
+  return { ...p, status, result };
+}
+
+export function denyPendingAction(id: number): Row | undefined {
+  const p = pendingRow(id);
+  if (!p) return undefined;
+  db.prepare("UPDATE pending_actions SET status = 'denied' WHERE id = ?").run(id);
+  emitAgentMessage(p.conversation_id, randomUUID(), 'O barbeiro não aprovou essa alteração. Seu horário continua como estava.');
+  return { ...p, status: 'denied' };
+}
+
 // ---------- barber actions and reminders ----------
 
 export function setBookingStatus(bookingId: number, status: string): Row | undefined {
@@ -450,13 +755,52 @@ export function setBookingStatus(bookingId: number, status: string): Row | undef
   return { ...b, status };
 }
 
-// Template reminder for confirmed bookings starting within the next 24h of the fake clock.
-export function runReminders(): number {
+// S19 batch_reminders: the drafts come from one Message Batch. Poll until it ends, then send each draft.
+const draftAsk = (b: Row): string =>
+  `Escreva um lembrete curto em português para ${findService(b.service)?.name ?? b.service} em ${dayOf(b.starts_at)} às ${hhmmOf(b.starts_at)}. Diga que remarcar exige pelo menos 2h de antecedência.`;
+
+async function batchReminders(due: Row[], now: string): Promise<void> {
+  const traceId = randomUUID();
+  const byCustomId = new Map(due.map((b) => [`booking-${b.id}`, b]));
+  try {
+    const batch = await client.messages.batches.create({
+      requests: due.map((b) => ({
+        custom_id: `booking-${b.id}`,
+        params: { model: MODEL, max_tokens: 200, messages: [{ role: 'user', content: draftAsk(b) }] },
+      })),
+    });
+    logEvent(traceId, null, 'batch', { payload: { batch_id: batch.id, requests: due.length } });
+    let current = batch;
+    while (current.processing_status !== 'ended') {
+      await sleep(1000);
+      current = await client.messages.batches.retrieve(batch.id);
+    }
+    for await (const entry of await client.messages.batches.results(batch.id)) {
+      const b = byCustomId.get(entry.custom_id);
+      if (!b || entry.result.type !== 'succeeded') continue;
+      const text = textOf(entry.result.message);
+      insertMessage({ conversation_id: b.conversation_id, ts: now, sender: 'system', text, status: null, trace_id: traceId });
+      db.prepare('UPDATE bookings SET reminder_sent_at = ? WHERE id = ?').run(now, b.id);
+      logEvent(traceId, b.conversation_id, 'message_out', { payload: { reminder: true, booking_id: b.id, batch_id: batch.id, text } });
+    }
+  } catch (err) {
+    // Left unsent (reminder_sent_at stays NULL), so the next clock advance tries again.
+    logEvent(traceId, null, 'error', { payload: { where: 'batch', message: (err as Error).message } });
+  }
+}
+
+// Reminders for confirmed bookings starting within the next 24h of the fake clock.
+// Template text by default; batch_reminders=1 sends model drafts from a Message Batch. Async because of the batch path.
+export async function runReminders(): Promise<number> {
   const now = getNow();
   const horizon = addMinutes(now, 24 * 60);
   const due = db
     .prepare("SELECT * FROM bookings WHERE status = 'confirmed' AND reminder_sent_at IS NULL AND starts_at > ? AND starts_at <= ?")
     .all(now, horizon) as Row[];
+  if (getSetting('batch_reminders', '0') === '1') {
+    if (due.length) await batchReminders(due, now);
+    return due.length;
+  }
   for (const b of due) {
     const traceId = randomUUID();
     const svc = findService(b.service);

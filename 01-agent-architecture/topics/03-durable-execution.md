@@ -10,6 +10,10 @@ Module: [01 Agent architecture](../README.md) · Terms: [glossary](../../glossar
 - Memory: short-term means the messages in the context; long-term means data stored outside it (memory tool, files, DB) and loaded when needed.
 - A session resumed on a newer model can behave differently, so re-run your evals instead of assuming equivalence.
 
+## In the barbershop
+- Try **S09 concurrent_messages**: press "rajada (3 msgs)" in the customer chat, then check in `/obs` that the turns ran one after another. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+- Try **S10 duplicate_message**: send the same booking text twice and check that only one booking exists. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 
 **Q1.** A data-export agent runs for two hours. After a crash, the saved history ends with a `tool_use` block that has no `tool_result`, and the API rejects it on resume. What should the team change?

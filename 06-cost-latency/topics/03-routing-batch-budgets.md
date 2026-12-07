@@ -9,6 +9,9 @@ Module: [06 Cost and latency](../README.md) · Terms: [glossary](../../glossary.
 - Example: a nightly job that classifies 1M documents, with results needed by morning, belongs in Batch, not in realtime calls.
 - Common confusion: using Batch for user-facing requests. Batch results are not immediate, so it is wrong for anything a user is waiting on.
 
+## In the barbershop
+- Try **S19 batch_reminders**: turn on `batch_reminders` on `/barber`, then advance the fake clock 24 hours (`POST /api/clock/advance`). The events show a batch id. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 **Q1.** A support product sends every ticket to its strongest model. Most tickets are simple questions with fixed answers. Which change cuts cost without losing quality?
 A. Send all tickets to the cheapest model, with no evals.

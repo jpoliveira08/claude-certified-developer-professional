@@ -9,6 +9,9 @@ Module: [00 Foundations](../README.md) · Terms: [glossary](../../glossary.md)
 - Example: a reply takes 8 seconds. With streaming, text starts after about 1 second, but the reply still finishes at 8 seconds.
 - Common confusion: streaming improves perceived speed. It does **not** make the total time shorter.
 
+## In the barbershop
+- Try **S14 streaming**: set `streaming=1`, then ask a long question. Watch the text grow in the chat bubble before the final reply, and check `ttft_ms` in `/obs`. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 **Q1.** A product team turns on streaming. Users still wait about 8 seconds for the full answer, and the team says streaming failed. What is the best reply?
 A. Streaming failed, so turn it off and pick a bigger model

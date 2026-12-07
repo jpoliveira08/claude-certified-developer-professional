@@ -24,6 +24,9 @@ main{display:grid;grid-template-columns:260px 1fr 340px;gap:10px;padding:10px;he
 .day h4{margin:8px 0 4px}.bk{padding:4px 0;border-bottom:1px dashed #ddd}
 .acts button{font-size:11px;margin-left:4px}
 .toggle{font-size:12px}
+.settings fieldset{border:1px solid #ddd;border-radius:6px;padding:4px 8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.settings label{display:flex;gap:4px;align-items:center}
+.rate{display:flex;gap:4px;margin-top:4px}.rate button{font-size:12px}.rate button.on{background:#075e54;color:#fff}
 #flash{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:6px}
 nav button{margin-right:4px}nav button.on{font-weight:bold;text-decoration:underline}
 .split{display:grid;grid-template-columns:300px 1fr;gap:12px;padding:10px}.col{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -80,21 +83,26 @@ function flash(msg) {
   t._timer = setTimeout(() => t.remove(), 2500);
 }
 
-function renderThread(box, data) {
+// onRate is passed only on /barber; it adds 👍/👎 under agent replies (S23)
+function renderThread(box, data, onRate) {
   box.replaceChildren(
     ...data.messages.map((m) => {
       if (m.sender === 'system') return h('div', { class: 'sys' }, m.text);
       const mine = m.sender === 'customer';
       const ticks = mine ? h('span', { class: `ticks ${m.status === 'read' ? 'read' : ''}` }, m.status === 'sent' ? '✓' : '✓✓') : null;
+      const rate = onRate && m.sender === 'agent' ? h('div', { class: 'rate' }, rateButton(m, 1, '👍', onRate), rateButton(m, -1, '👎', onRate)) : null;
       return h(
         'div',
         { class: `row ${mine ? 'mine' : ''}` },
-        h('div', { class: 'bubble' }, m.sender === 'barber' ? h('small', {}, 'barbeiro · ') : null, m.text, h('div', { class: 'meta' }, hhmm(m.ts), ticks)),
+        h('div', { class: 'bubble' }, m.sender === 'barber' ? h('small', {}, 'barbeiro · ') : null, m.text, rate, h('div', { class: 'meta' }, hhmm(m.ts), ticks)),
       );
     }),
   );
   box.scrollTop = box.scrollHeight;
 }
+
+// S23 kappa labels: one 👍 or 👎 button; the one already chosen is highlighted
+const rateButton = (m, value, label, onRate) => h('button', { class: m.rating === value ? 'on' : '', onclick: () => onRate(m.id, value) }, label);
 
 // ---------- /  customer chat ----------
 async function initChat() {
@@ -140,12 +148,33 @@ async function initChat() {
     t.value = '';
     send(text).catch((e) => flash(e.message));
   });
+  // S08 memory_notes: delete this conversation's messages and clear the screen
+  $('#reset').addEventListener('click', () => {
+    if (!conv) return flash('Inicie uma conversa primeiro');
+    api(`/api/conversations/${conv.id}/reset-history`, {})
+      .then(() => {
+        lastKey = '';
+        log.replaceChildren();
+      })
+      .catch((e) => flash(e.message));
+  });
+  // S09 concurrent_messages: three messages back-to-back (the server queues the turns)
+  const BURST = ['Oi, tem horário amanhã?', 'Quanto custa um corte?', 'E a barba?'];
+  $('#burst').addEventListener('click', async () => {
+    try {
+      for (const text of BURST) await send(text);
+    } catch (e) {
+      flash(e.message);
+    }
+  });
 
   setInterval(
     safe(async () => {
       if (!conv) return;
       const data = await api(`/api/conversations/${conv.id}/messages`);
       $('#typing').hidden = !data.typing;
+      // S14 streaming: show the partial reply in the typing bubble
+      $('#typing-text').textContent = data.partial || 'digitando…';
       const key = JSON.stringify(data.messages) + data.typing;
       if (key !== lastKey) {
         lastKey = key;
@@ -164,13 +193,17 @@ async function initBarber() {
   let lastThread = '';
   let lastCal = '';
 
+  // S01-S26 settings: one control per key in barber.html (data-setting="key"); the server rejects bad values
   const tg = await api('/api/toggles');
-  $('#cal-fail').checked = tg.calendar_fail;
-  $('#latency').value = tg.latency_ms;
-  $('#overload').value = tg.overload_next;
-  $('#cal-fail').addEventListener('change', (e) => api('/api/toggles', { calendar_fail: e.target.checked }));
-  $('#latency').addEventListener('change', (e) => api('/api/toggles', { latency_ms: Number(e.target.value) }));
-  $('#overload').addEventListener('change', (e) => api('/api/toggles', { overload_next: Number(e.target.value) }));
+  for (const el of document.querySelectorAll('[data-setting]')) {
+    const key = el.dataset.setting;
+    if (el.type === 'checkbox') el.checked = tg[key] === 1;
+    else el.value = tg[key];
+    el.addEventListener('change', () => {
+      const value = el.type === 'checkbox' ? (el.checked ? 1 : 0) : el.value;
+      api('/api/toggles', { [key]: value }).catch((e) => flash(e.message));
+    });
+  }
 
   const advance = async (days, hours) => {
     const r = await api('/api/clock/advance', { days, hours });
@@ -227,6 +260,14 @@ async function initBarber() {
     );
   };
 
+  // S23 kappa labels: save a 👍/👎 on an agent reply, then redraw the thread
+  const rate = (messageId, rating) =>
+    api(`/api/messages/${messageId}/rate`, { rating })
+      .then(() => {
+        lastThread = '';
+      })
+      .catch((e) => flash(e.message));
+
   const pollThread = async () => {
     if (!selectedId) return;
     const data = await api(`/api/conversations/${selectedId}/messages`);
@@ -236,7 +277,38 @@ async function initBarber() {
     lastThread = key;
     const c = data.conversation;
     $('#thread-title').textContent = `${c.customer_name} · ${c.phone} · ${c.agent_paused ? 'você no controle' : 'agente respondendo'}`;
-    renderThread($('#thread'), data);
+    renderThread($('#thread'), data, rate);
+  };
+
+  // S17 approval_gate: Aprovar / Negar for the agent's pending cancel or reschedule
+  let lastPending = '';
+  const decide = (p, approve) => () =>
+    api(`/api/pending/${p.id}`, { approve })
+      .then(() => {
+        lastPending = '';
+        lastThread = '';
+        lastQueue = '';
+      })
+      .catch((e) => flash(e.message));
+
+  const pollPending = async () => {
+    const list = await api('/api/pending');
+    const key = JSON.stringify(list);
+    if (key === lastPending) return;
+    lastPending = key;
+    $('#pending').replaceChildren(
+      ...(list.length
+        ? list.map((p) =>
+            h(
+              'div',
+              { class: 'bk' },
+              h('div', {}, `${p.action} · agendamento #${p.booking_id} · conversa #${p.conversation_id}`),
+              p.new_starts_at ? h('div', { class: 'muted' }, `novo horário: ${p.new_starts_at}`) : null,
+              h('div', { class: 'acts' }, h('button', { onclick: decide(p, true) }, 'Aprovar'), h('button', { onclick: decide(p, false) }, 'Negar')),
+            ),
+          )
+        : [h('div', { class: 'muted' }, 'nenhuma aprovação pendente')]),
+    );
   };
 
   const pollCal = async () => {
@@ -295,6 +367,7 @@ async function initBarber() {
   setInterval(safe(pollQueue), 1000);
   setInterval(safe(pollThread), 800);
   setInterval(safe(pollCal), 2500);
+  setInterval(safe(pollPending), 1000);
 }
 
 // ---------- /obs ----------

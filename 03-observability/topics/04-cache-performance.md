@@ -8,6 +8,9 @@ Module: [03 Observability](../README.md) · Terms: [glossary](../../glossary.md)
 - A sudden drop in the ratio means something changed the start of your prompt, such as a timestamp added at the top.
 - Common confusion: if cost rises with flat traffic, check cache metrics and tokens per request, not the request count.
 
+## In the barbershop
+- Try **S20 mid_conversation_note**: take over in `/barber`, then hand the chat back. In `/obs`, the next model call has a system note and cache reads stay above zero. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 **Q1.** Your monthly bill doubled, but request volume is flat. On the day a release shipped, cache-read tokens fell to near zero. That release put the current timestamp at the top of the system prompt. What is the most likely cause, and the fix?
 A. The changed prompt start breaks cache hits; move the timestamp below the cache breakpoint.

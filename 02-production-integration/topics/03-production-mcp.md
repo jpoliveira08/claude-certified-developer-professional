@@ -10,6 +10,9 @@ Module: [02 Production integration](../README.md) · Terms: [glossary](../../glo
 - A **gateway** (a central proxy in front of your servers) can handle auth, routing and logging in one place, so each platform is configured the same way.
 - Common confusion: a tool change is not "just a small edit" when callers exist. Treat it as a breaking change.
 
+## In the barbershop
+- Look at `toolsParam` in [agent.ts](../../barbershop/agent.ts): the tool names and input schemas are what every caller depends on, so changing one is a breaking change.
+
 ## Check yourself
 **Q1.** Your team hosts an MCP server on a central HTTP endpoint. Many users' agents will call it. Which requirement matters most for production?
 

@@ -9,6 +9,9 @@ Module: [03 Observability](../README.md) · Terms: [glossary](../../glossary.md)
 - Record **grounding traceability**: which retrieved sources and tool results fed each answer, so the answer can be audited later.
 - Common confusion: reading single traces suits one-off failures. A cohort pattern needs aggregates, and aggregates can hide a one-off.
 
+## In the barbershop
+- Look at `GET /api/obs/conversations` in [server.ts](../../barbershop/server.ts): each row has a `handoff_reason`, so you can count conversations per reason, the same cohort idea.
+
 ## Check yourself
 **Q1.** Your system produces 2 million traces a day. Failures cluster, and storage is limited. Which sampling plan is best?
 A. Keep 100% of errors and slow traces, plus a small share of healthy traces.

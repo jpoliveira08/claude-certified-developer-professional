@@ -9,6 +9,10 @@ Module: [00 Foundations](../README.md) · Terms: [glossary](../../glossary.md)
 - Example: with the schema `{ "category": "refund" | "status", "urgent": boolean }`, the reply looks like `{"category":"refund","urgent":true}`, never "Sure! Here's the JSON…".
 - Common confusion: the schema guarantees the *shape*, not that the *content* is true. A well-formed answer can still be wrong.
 
+## In the barbershop
+- Try **S13 tool_input_validation**: set `strict_tools=0`, then book with a bad datetime. Look for the server's tool error and see the model recover. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+- Try **S16 workflow_vs_agent**: set `mode=workflow` and send a booking. In `/obs`, the trace shows an extract step (structured output) and no tool loop; compare the cost per turn with `agent` mode. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 **Q1.** An email pipeline extracts fields and hands them to a billing step that crashes on any parse error. Which approach is best?
 A. Use structured outputs with a JSON Schema for the extraction step

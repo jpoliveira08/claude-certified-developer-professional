@@ -10,6 +10,9 @@ Module: [07 Guardrails and security](../README.md) · Terms: [glossary](../../gl
 - Example: a refund tool call over $500 is blocked by a hook until a human approves it.
 - Common confusion: audit logs detect and support investigation, but logging alone does not prevent the action.
 
+## In the barbershop
+- Try **S17 approval_gate**: turn on `approval_mode` on `/barber`, then send "cancela meu horário de amanhã". The cancel waits in the Approvals panel until the barber decides. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 **Q1.** An agent can issue refunds through a payments tool. Refunds over $500 are irreversible and need a human's approval. Which control is best?
 A. A hook on the refund tool that blocks any call over $500 until a human approves it.

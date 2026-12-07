@@ -10,6 +10,9 @@ Module: [06 Cost and latency](../README.md) · Terms: [glossary](../../glossary.
 - Example: with a 5-minute TTL, a call made 7 minutes after the last cache use finds nothing to read.
 - Common confusion: a timestamp or user name placed first in the prompt breaks the prefix on every call, so reads stay near zero.
 
+## In the barbershop
+- Try **S20 mid_conversation_note**: barber takes over, then hands back. Check that cache reads stay above 0 on the next call in `/obs`. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 **Q1.** A chatbot's logs show `cache_creation_input_tokens` high on every call and `cache_read_input_tokens` at zero. What is the most likely cause?
 A. Writes are a one-time cost, so zero reads on later calls is expected.

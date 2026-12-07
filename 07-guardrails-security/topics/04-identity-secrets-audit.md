@@ -10,6 +10,9 @@ Module: [07 Guardrails and security](../README.md) · Terms: [glossary](../../gl
 - Example: a nightly report agent gets a short-lived token that can read one bucket, not a shared admin key in an env var.
 - Common confusion: deny rules (rules that block a tool call) beat allow rules, and a hook blocks a call whatever the mode is.
 
+## In the barbershop
+- The API key comes from the env file: `new Anthropic()` at the top of [agent.ts](../../barbershop/agent.ts) reads it, so no key is ever in a prompt.
+
 ## Check yourself
 **Q1.** Three agents in a pipeline all call the billing API with one long-lived admin key stored in CI variables. Which change is the best improvement?
 A. Rotate the admin key every month.

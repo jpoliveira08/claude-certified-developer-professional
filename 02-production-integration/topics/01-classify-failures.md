@@ -10,6 +10,11 @@ Module: [02 Production integration](../README.md) · Terms: [glossary](../../glo
 - Example: a 401 is never retried, you fix the key. A 529 is retried with backoff, and after repeated failures a **circuit breaker** stops calls for a while, then sends one test call.
 - Common confusion: "request failed" is not one problem. `stop_reason: max_tokens` and context overflow need a change to the request, not a retry.
 
+## In the barbershop
+- Try **S01 auth_error**: set `inject_error=auth`, send a message, and see one 401 with no retry and a handoff. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+- Try **S03 max_tokens_cut**: set `max_tokens=40`, ask for the service list, then compare `max_tokens_policy` `send` (cut text reaches the customer) with `retry` (a second call with a bigger cap). See [SCENARIOS](../../barbershop/SCENARIOS.md).
+- Try **S05 circuit_breaker**: set `inject_error=overloaded`, `inject_count=9`, send 4 messages. After 3 failures the replies come from the FAQ with no model call. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 **Q1.** Your service starts getting HTTP 401 after a teammate rotated the API key in config. Which reaction is best?
 

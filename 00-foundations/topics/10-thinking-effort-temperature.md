@@ -9,6 +9,9 @@ Module: [00 Foundations](../README.md) · Terms: [glossary](../../glossary.md)
 - Example: a hard multi-step puzzle gets higher effort; a simple classification gets low effort, which is cheap and fast.
 - Common confusion: "make answers consistent" means lower temperature; "make answers correct" is not a temperature job. Improve the prompt or add checks.
 
+## In the barbershop
+- Try **S15 effort**: send the same request with `effort=low`, then with `high`. Compare cost and latency per turn in `/obs`. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 **Q1.** A classifier gives different labels for the same ticket across runs, and the team wants consistent labels. What is the best change?
 A. Raise the effort so the labels stay the same

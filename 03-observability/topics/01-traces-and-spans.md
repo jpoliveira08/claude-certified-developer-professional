@@ -7,6 +7,9 @@ Module: [03 Observability](../README.md) · Terms: [glossary](../../glossary.md)
 - Example: `agent_run` → `llm_call` (turn 1) → `tool:get_order` → `llm_call` (turn 2). Each step has its own span, so you can see which step was slow or wrong.
 - **OpenTelemetry (OTel)** is the open standard for emitting traces, metrics and logs. Claude's SDKs can emit OTel spans.
 
+## In the barbershop
+- Look at `logEvent` in [db.ts](../../barbershop/db.ts): every event has a `trace_id`, so the events that share one id make up one turn, like one trace of spans.
+
 ## Check yourself
 **Q1.** An order request took 40 seconds. The agent made two LLM calls and one `get_order` tool call. You need to find which step used the time. What is the best first step?
 A. Compare the monthly average latency across all requests.

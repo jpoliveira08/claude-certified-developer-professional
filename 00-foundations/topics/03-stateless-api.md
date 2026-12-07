@@ -9,6 +9,9 @@ Module: [00 Foundations](../README.md) · Terms: [glossary](../../glossary.md)
 - Example: if turn 2 sends only `[user: "What's my name?"]`, Claude has no idea. You must send Ana's first message, Claude's reply, and the new question.
 - Common confusion: "Doesn't Claude remember me?" Only because your code put the old messages back in. The history array is the memory.
 
+## In the barbershop
+- Try **S08 memory_notes**: say "prefiro terça à tarde", reset the history, then ask about Tuesday. Look for the `save_note` call in `/obs`: the note comes back even after the reset. See [SCENARIOS](../../barbershop/SCENARIOS.md).
+
 ## Check yourself
 **Q1.** A chatbot ignores what the user said in turn 1. The developer sends only the newest user message on each call. What is the best fix?
 A. Wait for a model update that adds memory

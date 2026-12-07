@@ -8,6 +8,9 @@ Module: [03 Observability](../README.md) · Terms: [glossary](../../glossary.md)
 - Make content capture a config flag that is **off** by default.
 - Common confusion: logging full prompts is the classic trap when the scenario mentions ZDR or regulated data.
 
+## In the barbershop
+- Look at `logEvent` in [db.ts](../../barbershop/db.ts): event payloads pass through `maskPhones`, but the `messages` table keeps the full chat text, which a ZDR setup would not keep.
+
 ## Check yourself
 **Q1.** A ZDR customer reports that the agent gave a wrong refund. You need to debug it. Which telemetry design is best?
 A. Log ids, token counts, latency, `stop_reason`, tool names and hashes, with content capture off.
