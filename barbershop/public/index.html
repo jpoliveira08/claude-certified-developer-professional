@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Navalha · WhatsApp (simulador)</title>
+</head>
+<body data-page="chat">
+<header><b>Barbearia Navalha</b> · persona <select id="persona"></select></header>
+<div class="chat-wrap">
+  <div class="form-row">
+    <input id="phone" placeholder="telefone" value="+5511900000001">
+    <input id="name" placeholder="nome" value="Rafael">
+    <button id="start">Iniciar conversa</button>
+    <button id="next">Próxima fala do roteiro</button>
+  </div>
+  <div id="log" class="log"></div>
+  <div id="typing" class="typing" hidden>digitando…</div>
+  <form id="form" class="composer">
+    <input id="text" placeholder="Digite uma mensagem" autocomplete="off">
+    <button>Enviar</button>
+  </form>
+</div>
+<script src="/app.js" defer></script>
+</body>
+</html>

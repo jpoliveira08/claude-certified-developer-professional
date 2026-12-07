@@ -3,3 +3,4 @@ node_modules
 *.jsonl
 !sample-calls.jsonl
 checkpoint.json
+barbershop/data/

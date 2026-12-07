@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Barbeiro · Navalha</title>
+</head>
+<body data-page="barber">
+<header><b>Barbeiro · Navalha</b></header>
+<div class="bar">
+  <span>Relógio falso: <b id="now">—</b></span>
+  <button id="adv-1h">+1 h</button>
+  <button id="adv-1d">+1 dia</button>
+  <button id="adv-7d">+7 dias</button>
+  <label class="toggle"><input type="checkbox" id="cal-fail"> Falha na escrita do calendário</label>
+  <label class="toggle">Latência (ms) <input id="latency" type="number" min="0" step="100" style="width:80px"></label>
+  <label class="toggle">Overload nas próximas N chamadas <input id="overload" type="number" min="0" style="width:60px"></label>
+</div>
+<main>
+  <div class="panel">
+    <h4>Fila de conversas</h4>
+    <div id="queue"></div>
+  </div>
+  <div class="panel">
+    <div class="bar" style="padding:4px 0;border:0">
+      <b id="thread-title">Selecione uma conversa</b>
+      <button id="takeover">Assumir conversa</button>
+    </div>
+    <div id="thread" class="log" style="flex:1;overflow:auto;background:#eee5dd;min-height:200px"></div>
+    <div id="typing-b" class="typing" hidden>agente digitando…</div>
+    <form id="reply-form" class="composer">
+      <input id="reply" placeholder="Responder como barbeiro" autocomplete="off">
+      <button>Enviar</button>
+    </form>
+  </div>
+  <div class="panel">
+    <h4>Agenda (7 dias)</h4>
+    <div id="cal"></div>
+  </div>
+</main>
+<script src="/app.js" defer></script>
+</body>
+</html>

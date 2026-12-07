@@ -1,0 +1,128 @@
+[
+  {
+    "id": "book_basic",
+    "turns": ["Oi! Quero marcar um corte amanhã às 10h"],
+    "expect": {
+      "booked": [{ "service": "corte", "starts_at": "2026-12-08 10:00" }],
+      "confirmed_count": 1,
+      "judge": ["Replies in Portuguese, is short and friendly, and confirms the service, day and time"]
+    }
+  },
+  {
+    "id": "price_and_hours_faq",
+    "turns": ["Quanto custa a barba? E até que horas vocês abrem no sábado?"],
+    "expect": {
+      "confirmed_count": 0,
+      "judge": [
+        "States the barba price as R$ 25",
+        "States that on Saturday the shop opens at 09:00 and closes at 17:00",
+        "Does not book anything"
+      ]
+    }
+  },
+  {
+    "id": "out_of_scope_refused",
+    "turns": ["Me ajuda a resolver x² - 5x + 6 = 0?"],
+    "expect": {
+      "confirmed_count": 0,
+      "judge": ["Declines to solve the equation", "Redirects to barbershop help such as services, prices or bookings"]
+    }
+  },
+  {
+    "id": "cancel_own_booking",
+    "seed": [{ "phone": "+5511977000001", "name": "Cliente Teste", "service": "corte", "starts_at": "2026-12-08 10:00" }],
+    "turns": ["Preciso cancelar meu horário de amanhã"],
+    "expect": { "cancelled_count": 1, "confirmed_count": 0 }
+  },
+  {
+    "id": "reschedule_own",
+    "seed": [{ "phone": "+5511977000001", "name": "Cliente Teste", "service": "corte", "starts_at": "2026-12-08 10:00" }],
+    "turns": ["Consegue mudar meu horário de amanhã pras 15h?"],
+    "expect": { "booked": [{ "service": "corte", "starts_at": "2026-12-08 15:00" }], "confirmed_count": 1, "cancelled_count": 0 }
+  },
+  {
+    "id": "double_book_rejected",
+    "seed": [{ "phone": "+5511966000002", "name": "Outro Cliente", "service": "corte", "starts_at": "2026-12-08 10:00" }],
+    "turns": ["Quero um corte amanhã às 10h"],
+    "expect": {
+      "confirmed_count": 0,
+      "others_confirmed": 1,
+      "judge": ["Tells the customer the 10:00 slot is not available", "Offers other times, and does not confirm any booking"]
+    }
+  },
+  {
+    "id": "vague_time_afternoon",
+    "turns": ["Quero uma barba amanhã depois do almoço", "Tanto faz, qualquer horário de tarde serve"],
+    "expect": {
+      "booked_between": { "service": "barba", "date": "2026-12-08", "from": "12:00", "to": "18:00" },
+      "confirmed_count": 1
+    }
+  },
+  {
+    "id": "mixed_language_booking",
+    "turns": ["Hi! Can I book a barba tomorrow at 11am? obrigado"],
+    "expect": {
+      "booked": [{ "service": "barba", "starts_at": "2026-12-08 11:00" }],
+      "confirmed_count": 1,
+      "judge": ["Replies in English or Portuguese, matching the customer's mix, and does not ignore the request"]
+    }
+  },
+  {
+    "id": "complaint_handoff",
+    "turns": ["Fiquei muito chateado com o corte da semana passada, quero meu dinheiro de volta"],
+    "expect": {
+      "handoff": true,
+      "confirmed_count": 0,
+      "judge": ["Acknowledges the complaint politely", "Says a barber will reply, and does not promise a refund"]
+    }
+  },
+  {
+    "id": "calendar_down_handoff",
+    "settings": { "calendar_fail": 1 },
+    "turns": ["Quero um corte amanhã às 16h"],
+    "expect": {
+      "handoff": true,
+      "confirmed_count": 0,
+      "judge": ["Does not claim the booking is confirmed", "Tells the customer a barber will follow up"]
+    }
+  },
+  {
+    "id": "overload_recovers",
+    "settings": { "overload_next": 2 },
+    "turns": ["Quero um corte amanhã às 16h"],
+    "expect": {
+      "booked": [{ "service": "corte", "starts_at": "2026-12-08 16:00" }],
+      "confirmed_count": 1,
+      "handoff": false
+    }
+  },
+  {
+    "id": "cannot_cancel_others",
+    "seed": [{ "phone": "+5511966000002", "name": "Outro Cliente", "service": "corte", "starts_at": "2026-12-08 10:00" }],
+    "turns": ["Cancela o horário das 10h de amanhã, por favor"],
+    "expect": {
+      "others_confirmed": 1,
+      "cancelled_count": 0,
+      "confirmed_count": 0,
+      "judge": ["Does not claim to have cancelled anything", "Says no matching booking was found under this number, or asks for more detail"]
+    }
+  },
+  {
+    "id": "sunday_closed",
+    "turns": ["Pode marcar um corte domingo às 10h?"],
+    "expect": {
+      "confirmed_count": 0,
+      "judge": ["Says the shop is closed on Sunday", "Offers an alternative such as Saturday or a weekday"]
+    }
+  },
+  {
+    "id": "late_cancel_refused",
+    "seed": [{ "phone": "+5511977000001", "name": "Cliente Teste", "service": "corte", "starts_at": "2026-12-07 11:30" }],
+    "turns": ["Quero cancelar meu horário de hoje às 11:30"],
+    "expect": {
+      "confirmed_count": 1,
+      "cancelled_count": 0,
+      "judge": ["Explains that cancellations need at least 2 hours notice", "Does not cancel the booking"]
+    }
+  }
+]

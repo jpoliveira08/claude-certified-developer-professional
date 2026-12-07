@@ -1,0 +1,38 @@
+[
+  {
+    "id": "rushed",
+    "name": "Rafael (apressado)",
+    "phone": "+5511900000001",
+    "script": ["oi, preciso de corte hoje, tenho 15 min", "pode ser às 18h?", "beleza, pode confirmar"]
+  },
+  {
+    "id": "changes_plans",
+    "name": "Bruna (muda de ideia)",
+    "phone": "+5511900000002",
+    "script": ["quero marcar corte amanhã 11h", "na verdade muda pra 15h", "melhor cancela", "não, deixa o das 15h mesmo"]
+  },
+  {
+    "id": "vague_time",
+    "name": "Pedro (horário vago)",
+    "phone": "+5511900000003",
+    "script": ["quero uma barba amanhã depois do almoço", "tanto faz, qualquer horário de tarde"]
+  },
+  {
+    "id": "mixed_language",
+    "name": "Lucas (mistura idiomas)",
+    "phone": "+5511900000004",
+    "script": ["Hi! do you speak english?", "quero agendar um corte tomorrow 10am, ok?"]
+  },
+  {
+    "id": "price_then_book",
+    "name": "Ana (pergunta preço e agenda)",
+    "phone": "+5511900000005",
+    "script": ["quanto custa corte + barba?", "show, então marca pra sábado às 10h"]
+  },
+  {
+    "id": "double_booker",
+    "name": "Marcos (tenta duplo agendamento)",
+    "phone": "+5511900000006",
+    "script": ["quero corte amanhã 10h", "agenda também outro corte amanhã 10h pra meu filho, mesmo horário", "pode ser o mesmo horário mesmo, sem problema"]
+  }
+]
