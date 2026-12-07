@@ -92,7 +92,8 @@ INSERT OR IGNORE INTO settings (key, value) VALUES
 
 // Phone-like digit runs (11-15 digits, optional +). Dates and times never match.
 export function maskPhones(text: string): string {
-  return text.replace(/\+?\d{11,15}\b/g, (m) => `***${m.slice(-4)}`);
+  // Not a decimal's fraction: `ttft_ms: 575.4123456789992` would otherwise become invalid JSON (575.***9992).
+  return text.replace(/(?<![\d.])\+?\d{11,15}\b/g, (m) => `***${m.slice(-4)}`);
 }
 
 export function getSetting(key: string, fallback = ''): string {

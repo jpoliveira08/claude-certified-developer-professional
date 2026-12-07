@@ -292,6 +292,9 @@ function needsApproval(ctx: Ctx): boolean {
 }
 
 function queueAction(ctx: Ctx, bookingId: number, action: string, newStartsAt: string | null): Row {
+  // One pending action per booking and kind: a repeated request (e.g. the customer's "Sim.") returns the one already waiting.
+  const waiting = db.prepare("SELECT id FROM pending_actions WHERE booking_id = ? AND action = ? AND status = 'pending'").get(bookingId, action) as Row | undefined;
+  if (waiting) return { ok: true, pending_approval: true, pending_id: Number(waiting.id), hint: 'a barber must approve this first; tell the customer it is waiting for approval' };
   const r = db
     .prepare("INSERT INTO pending_actions (conversation_id, booking_id, action, new_starts_at, status, created_at) VALUES (?, ?, ?, ?, 'pending', ?)")
     .run(ctx.conversationId, bookingId, action, newStartsAt, getNow());
@@ -520,11 +523,12 @@ async function replyWithCap(ctx: Ctx, summary: TurnSummary, params: Omit<ModelRe
 // ---------- agent loop, workflow, history and turn ----------
 
 // S07 history_limit: how many past messages go to the model. Fewer messages means fewer input tokens per call.
-function historyForModel(conversationId: number): Anthropic.MessageParam[] {
+// Only messages up to the one being answered: a burst queues later customer messages (and replies to earlier ones) before this turn runs.
+function historyForModel(conversationId: number, upToMessageId: number): Anthropic.MessageParam[] {
   const limit = Math.max(1, Number(getSetting('history_limit', '30')));
   const rows = db
-    .prepare("SELECT sender, text FROM messages WHERE conversation_id = ? AND sender IN ('customer', 'agent', 'barber') ORDER BY id DESC LIMIT ?")
-    .all(conversationId, limit) as Row[];
+    .prepare("SELECT sender, text FROM messages WHERE conversation_id = ? AND id <= ? AND sender IN ('customer', 'agent', 'barber') ORDER BY id DESC LIMIT ?")
+    .all(conversationId, upToMessageId, limit) as Row[];
   const out: Anthropic.MessageParam[] = rows.reverse().map((r) =>
     r.sender === 'agent'
       ? { role: 'assistant', content: r.text }
@@ -655,7 +659,7 @@ export async function runAgentTurn(conversationId: number, customerMessageId: nu
   }
 
   const ctx = newCtx(conv, traceId, summary.bookingIds);
-  const messages = historyForModel(conversationId);
+  const messages = historyForModel(conversationId, customerMessageId);
   const note = midConversationNote(conversationId);
   const system: Anthropic.TextBlockParam[] = [
     { type: 'text', text: ctx.variant === 'B' ? STATIC_PROMPT_B : STATIC_PROMPT, cache_control: { type: 'ephemeral' } },

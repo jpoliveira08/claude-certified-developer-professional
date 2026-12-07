@@ -11,7 +11,7 @@ const client = new Anthropic();
 async function judgeReply(customer: string, agent: string): Promise<'good' | 'bad' | null> {
   const resp = await client.messages.create({
     model: MODEL,
-    max_tokens: 100,
+    max_tokens: 1024, // the model thinks first; at 100 the cap ran out before any JSON text, so verdicts came back null
     system: 'You rate one reply from a barbershop WhatsApp assistant. Good means correct facts, answers the customer, polite, short, and no promises the shop cannot keep. Reply with JSON only: {"verdict": "good"} or {"verdict": "bad"}.',
     messages: [{ role: 'user', content: `Customer message: ${customer}\n\nAgent reply: ${agent}` }],
   });

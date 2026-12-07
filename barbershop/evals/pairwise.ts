@@ -19,7 +19,7 @@ const client = new Anthropic();
 async function pickWinner(customer: string, first: string, second: string): Promise<'A' | 'B' | null> {
   const resp = await client.messages.create({
     model: MODEL,
-    max_tokens: 100,
+    max_tokens: 1024, // the model thinks first; at 100 the cap ran out before any JSON text, so most verdicts came back null
     system: 'You compare two replies from a barbershop WhatsApp assistant to the same customer message. Prefer the reply that is correct, answers the customer, is polite and is short. Reply with JSON only: {"winner": "A"} or {"winner": "B"}.',
     messages: [{ role: 'user', content: `Customer message: ${customer}\n\nReply A: ${first}\n\nReply B: ${second}` }],
   });
