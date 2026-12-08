@@ -1,67 +1,46 @@
-# CCDV-P study plan (Claude Certified Developer – Professional)
+# CCDV-P study repo (Claude Certified Developer – Professional)
 
-Exam facts (from [the exam guide](Claude_Certified_Developer-Professional_Exam_Guide.pdf)): 70 scenario-based multiple-choice questions (60 scored), 120 min, pass = 720/1000, $175, no coding on the exam.
-**The exam tests judgment**: "given this situation, which change is best?" So this repo is **theory-first**: each folder's README explains the judgment calls, and its QUIZ checks them. The mock labs were removed (git history keeps them).
+Theory-first study material for the Claude Certified Developer – Professional exam. The exam is scenario-based and tests judgment: "given this situation, which change is best?" Each topic folder explains those judgment calls in its `README.md`, and its `QUIZ.md` checks them.
 
-Assumptions (tell me if wrong): exam on **10 December**, ~1.5 h/day, beginner level, TypeScript code you run yourself.
+## Repo layout
 
-## Schedule (17 study days + exam day)
+| Folder | Topic |
+|---|---|
+| [00-foundations](00-foundations/README.md) | Core API, tool use, streaming, structured outputs, MCP, Claude Code, Agent SDK |
+| [01-agent-architecture](01-agent-architecture/README.md) | Workflows vs agents, multi-agent orchestration, durable execution, context and memory |
+| [02-production-integration](02-production-integration/README.md) | Failure classification, throughput, production MCP, change management, RAG grounding |
+| [03-observability](03-observability/README.md) | Traces, metrics and logs, SLOs and alerting, cache performance, quality drift, privacy |
+| [04-debugging-incidents](04-debugging-incidents/README.md) | Finding the origin of failures, nondeterministic failures, incident response |
+| [05-evaluation](05-evaluation/README.md) | Offline and online evaluation, choosing metrics, LLM-as-judge, keeping suites valid |
+| [06-cost-latency](06-cost-latency/README.md) | Cost anatomy, prompt caching, routing and batch budgets, latency |
+| [07-guardrails-security](07-guardrails-security/README.md) | Prompt injection, lethal trifecta, layered guardrails, identity and secrets, red teaming |
+| [08-agent-fleet-ops](08-agent-fleet-ops/README.md) | Parallel agents, verification and review, unattended operation, org configuration |
 
-| Day | Date | Folder | Weight |
-|---|---|---|---|
-| 1-3 | Nov 23-25 | [00-foundations](00-foundations/README.md) (assumed knowledge, don't skip) | – |
-| 4-5 | Nov 26-27 | [01-agent-architecture](01-agent-architecture/README.md) | 17% |
-| 6-8 | Nov 28-30 | [02-production-integration](02-production-integration/README.md) | **20%** |
-| 9 | Dec 1 | [03-observability](03-observability/README.md) | 12% |
-| 10 | Dec 2 | [04-debugging-incidents](04-debugging-incidents/README.md) | 10% |
-| 11 | Dec 3 | [05-evaluation](05-evaluation/README.md) | 12% |
-| 12 | Dec 4 | [06-cost-latency](06-cost-latency/README.md) | 8% |
-| 13-14 | Dec 5-6 | [07-guardrails-security](07-guardrails-security/README.md) | 11% |
-| 15 | Dec 7 | [08-agent-fleet-ops](08-agent-fleet-ops/README.md) | 10% |
-| 16-17 | Dec 8-9 | Review: redo wrong questions, reread "Exam traps" in every folder | – |
-| 18 | Dec 10 | **Exam** | |
+Other files:
 
-If you fall behind, cut the optional tasks first, never the "Exam traps" and practice questions. Domains 1-3 + 5 + 7 are ~72% of the exam.
+- [glossary.md](glossary.md): one-line meaning and link for each jargon term used in the folders.
+- [STYLE.md](STYLE.md): how topic READMEs and quizzes are written.
+- [exam-mindmap.html](exam-mindmap.html): visual overview of the exam domains.
+- [lib/](lib/): shared helpers (API client, pricing, simulation).
+- [barbershop/](barbershop/README.md): runnable agent app with its own evals.
 
-**Stuck on a term?** [glossary.md](glossary.md): one-line meaning plus a link for every jargon word used in the folders.
+## How to study a folder
 
-**How the files are written:** see [STYLE.md](STYLE.md). Modules 00, 01, 04, 05 and 08 have the new beginner-friendly format (big picture, defined terms, worked examples, explained TODOs, model answers). Modules 02, 03, 06 and 07 are still in the old format.
+1. Read the folder's `README.md`. Leave the "Exam traps" section for last.
+2. Look up unfamiliar terms in [glossary.md](glossary.md).
+3. Take the folder's `QUIZ.md` and revisit any topic you miss.
+4. Read "Exam traps" and work through the extra practice questions in the README.
 
-## How each folder works
-
-1. Read the folder's `README.md` (theory). Skip "Exam traps" until the end.
-2. Stuck on a term? [glossary.md](glossary.md) has a one-line meaning for each.
-3. Take the folder's **`QUIZ.md`** (2-3 exam-style questions per topic; aim for 75%+, the real pass mark is about 72%). A miss tells you which topic to revisit.
-4. Last: read "Exam traps" and do the extra practice questions in the README.
-
-## Setup (once)
+## Setup
 
 ```bash
-cd /Users/joao/learning/ccdv
 npm install
-cp .env.example .env      # then paste your key into .env (never commit it)
+cp .env.example .env      # then add your API key to .env (never commit it)
 # Node 24 runs TypeScript directly:
 npm run check             # type-check everything
 node --env-file=.env barbershop/server.ts   # runnable agent app, see barbershop/README.md
 ```
 
-Get a key: https://platform.claude.com/docs/en/get-api-key
+Get an API key: https://platform.claude.com/docs/en/get-api-key
 
-## Admin to do now
-
-- Schedule the exam today: https://anthropic-partners.skilljar.com/path/claude-certified-developer-professional → Register → Pearson. A failed attempt forces a **14-day wait**, which would pass your deadline, so you effectively have one try.
-- The ID name must match your registration exactly (guide section 10).
-- I could not read the Skilljar page (needs login). If it lists courses/videos, paste the titles and I'll map them to these folders.
-
-## Progress
-
-- [x] 00 foundations
-- [x] 01 agent architecture
-- [ ] 02 production integration
-- [ ] 03 observability
-- [ ] 04 debugging & incidents
-- [ ] 05 evaluation
-- [ ] 06 cost & latency
-- [ ] 07 guardrails & security
-- [ ] 08 agent fleet ops
-- [ ] Review
+The official exam guide is in [Claude_Certified_Developer-Professional_Exam_Guide.pdf](Claude_Certified_Developer-Professional_Exam_Guide.pdf).
