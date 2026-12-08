@@ -46,7 +46,7 @@ One line each, plus where to learn more. Anthropic links are verified against th
 | Prompt injection | Untrusted text containing instructions the model may obey | https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks |
 | Lethal trifecta | Private data + untrusted input + external communication = exfiltration risk | https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/ |
 | Least privilege | Give each agent/tool only the access its task needs | https://code.claude.com/docs/en/permissions |
-| Sandbox | Isolated environment where code runs without reaching real systems | https://code.claude.com/docs/en/sandboxing |
+| Sandbox | OS-enforced isolation for Claude Code's shell commands. It covers shell commands only; credential files stay readable unless you deny them | https://code.claude.com/docs/en/sandboxing |
 | Workload identity federation | Software proves who it is with a short-lived token from its platform instead of a stored API key | https://cloud.google.com/iam/docs/workload-identity-federation |
 | Hook | Your script run at a point in the agent's lifecycle (e.g., before a tool runs); can block it | https://code.claude.com/docs/en/hooks-guide |
 
